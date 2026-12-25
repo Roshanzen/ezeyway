@@ -1,0 +1,6 @@
+{
+  "name": "BazaarBox",
+  "description": "Local market offers, digital loyalty stamps, and verified QR reviews for neighborhood shoppers and merchants.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
