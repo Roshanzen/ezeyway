@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.location.*
+import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
@@ -285,67 +286,28 @@ fun LocationPickerSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(176.dp)
+                    .height(210.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(EzeywayColors.DarkHeaderCard)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-                    .pointerInput(Unit) {
-                        detectTapGestures { offset ->
-                            val dx = (offset.x - size.width / 2f) / size.width
-                            val dy = (offset.y - size.height / 2f) / size.height
-                            draftLat = (draftLat - dy * 0.015).coerceIn(27.60, 27.80)
-                            draftLng = (draftLng + dx * 0.018).coerceIn(85.20, 85.46)
-                        }
-                    }
-                    .pointerInput(Unit) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            draftLat = (draftLat + dragAmount.y * 0.00005).coerceIn(27.60, 27.80)
-                            draftLng = (draftLng - dragAmount.x * 0.00005).coerceIn(85.20, 85.46)
-                        }
-                    }
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val grid = Color.White.copy(alpha = 0.09f)
-                    val avenue = Color(0xFF8B5CF6).copy(alpha = 0.30f)
-                    val shiftX = (((draftLng - 85.3123) * 1800.0).toFloat() % 48f)
-                    val shiftY = (((draftLat - 27.7154) * 1800.0).toFloat() % 48f)
-
-                    for (i in -1..9) {
-                        val x = i * 48f - shiftX
-                        drawLine(if (i % 3 == 0) avenue else grid, Offset(x, 0f), Offset(x, size.height), strokeWidth = if (i % 3 == 0) 3f else 1.2f)
-                    }
-                    for (i in -1..6) {
-                        val y = i * 44f + shiftY
-                        drawLine(if (i % 2 == 0) avenue else grid, Offset(0f, y), Offset(size.width, y), strokeWidth = if (i % 2 == 0) 3f else 1.2f)
-                    }
-                }
-
-                // Crosshair pin at center
-                Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(shape = RoundedCornerShape(50), color = EzeywayColors.BrandPurple, shadowElevation = 6.dp) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Filled.MyLocation, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                            Text("${inferredArea.first}, ${inferredArea.second}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(EzeywayColors.OpenDotGreen)
-                            .border(2.dp, Color.White, CircleShape)
-                    )
-                }
+                RealStreetMapView(
+                    centerLat = draftLat,
+                    centerLng = draftLng,
+                    zoom = 15,
+                    draggablePinLat = draftLat,
+                    draggablePinLng = draftLng,
+                    draggablePinLabel = "${inferredArea.first}, ${inferredArea.second}",
+                    radiusMeters = state.userRadiusKm * 1000.0,
+                    onPinDraggedOrTapped = { newLat, newLng ->
+                        draftLat = newLat
+                        draftLng = newLng
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
 
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color.Black.copy(alpha = 0.62f),
+                    color = Color.Black.copy(alpha = 0.68f),
                     modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
                 ) {
                     Text(

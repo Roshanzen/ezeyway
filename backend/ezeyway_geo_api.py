@@ -11,8 +11,9 @@ from urllib.request import urlopen
 import json
 
 from django.core.cache import cache
-from django.db.models import F, FloatField, ExpressionWrapper
-from django.db.models.functions import ACos, Cos, Radians, Sin
+from django.db import transaction
+from django.db.models import F, FloatField, ExpressionWrapper, Value
+from django.db.models.functions import ACos, Cos, Greatest, Least, Radians, Sin
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -28,9 +29,13 @@ def annotate_haversine_distance(queryset, user_lat: float, user_lng: float, lat_
     u_lat_rad = math.radians(user_lat)
     u_lng_rad = math.radians(user_lng)
 
-    cosine_arg = (
-        math.sin(u_lat_rad) * Sin(lat_rad)
-        + math.cos(u_lat_rad) * Cos(lat_rad) * Cos(lng_rad - u_lng_rad)
+    cosine_arg = Least(
+        Value(1.0),
+        Greatest(
+            Value(-1.0),
+            math.sin(u_lat_rad) * Sin(lat_rad)
+            + math.cos(u_lat_rad) * Cos(lat_rad) * Cos(lng_rad - u_lng_rad),
+        ),
     )
     distance_expr = ExpressionWrapper(
         6371.0 * ACos(cosine_arg),
@@ -64,7 +69,7 @@ def public_offers_list(request, offer_queryset_provider, serializer_cls):
     """GET /api/v1/offers/?lat=<lat>&lng=<lng>&radius_km=3.0&ordering=distance|popularity"""
     lat, lng, radius_km, ordering = parse_geo_params(request)
     qs = annotate_haversine_distance(
-        offer_queryset_provider().filter(status="live", store__is_open=True),
+        offer_queryset_provider().select_related("store").filter(status="live", store__is_open=True),
         lat,
         lng,
         lat_field="store__latitude",
@@ -132,17 +137,75 @@ def reverse_geocode_view(request):
         with urlopen(url, timeout=3) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         addr = payload.get("address", {})
-        ward_area = addr.get("suburb") or addr.get("neighbourhood") or addr.get("road") or ward_area
+        ward_area = (
+            addr.get("neighbourhood")
+            or addr.get("suburb")
+            or addr.get("quarter")
+            or addr.get("road")
+            or ward_area
+        )
         city = addr.get("city") or addr.get("town") or addr.get("municipality") or city
+        district = addr.get("county") or addr.get("city_district") or city
     except Exception:
-        pass
+        district = city
 
     result = {
         "latitude": lat,
         "longitude": lng,
+        "locality": ward_area,
         "ward_area": ward_area,
+        "municipality": city,
+        "district": district,
         "city": city,
         "display_label": f"{ward_area}, {city}",
     }
     cache.set(cache_key, result, timeout=60 * 60 * 24 * 7)
     return Response({**result, "cached": False})
+
+
+@api_view(["PATCH", "PUT"])
+def update_store_location(request, store_instance):
+    """
+    Atomically updates store latitude, longitude, locality, district, and landmark.
+    Validates coordinates before persisting and preserves existing location on failure.
+    """
+    data = request.data
+    raw_lat = data.get("latitude")
+    raw_lng = data.get("longitude")
+    if raw_lat is None or raw_lng is None:
+        return Response(
+            {"detail": "Both latitude and longitude are required for an atomic location update."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    try:
+        lat = float(raw_lat)
+        lng = float(raw_lng)
+    except (TypeError, ValueError):
+        return Response({"detail": "Invalid numeric coordinates."}, status=status.HTTP_400_BAD_REQUEST)
+
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+        return Response({"detail": "Coordinates out of valid range."}, status=status.HTTP_400_BAD_REQUEST)
+
+    locality = str(data.get("locality") or data.get("ward_area") or "").strip()
+    district = str(data.get("district") or data.get("city") or "").strip()
+    landmark = str(data.get("landmark") or "").strip()
+
+    with transaction.atomic():
+        store_instance.latitude = round(lat, 6)
+        store_instance.longitude = round(lng, 6)
+        store_instance.locality = locality
+        store_instance.district = district
+        store_instance.landmark = landmark
+        store_instance.save(update_fields=["latitude", "longitude", "locality", "district", "landmark"])
+
+    return Response(
+        {
+            "id": store_instance.pk,
+            "latitude": store_instance.latitude,
+            "longitude": store_instance.longitude,
+            "locality": store_instance.locality,
+            "district": store_instance.district,
+            "landmark": store_instance.landmark,
+        },
+        status=status.HTTP_200_OK,
+    )

@@ -56,8 +56,9 @@ fun UserApp() {
 
     LaunchedEffect(Unit) {
         while (true) {
+            store.syncWithBackend()
             store.syncExternalVendorStoreIfChanged()
-            delay(1500)
+            delay(15000)
         }
     }
 

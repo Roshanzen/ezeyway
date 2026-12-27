@@ -41,6 +41,7 @@ import com.ezeyway.shared.location.inferKathmanduArea
 import com.ezeyway.shared.model.MarketCategory
 import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.model.VendorStore
+import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.platform.rememberPlatformImagePicker
@@ -94,6 +95,7 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
     var isOpen by remember(vendor.isOpen) { mutableStateOf(vendor.isOpen) }
 
     var fetchingGps by remember { mutableStateOf(false) }
+    var showReachRing by remember { mutableStateOf(true) }
     var activeMediaPicker by remember { mutableStateOf<String?>(null) } // "cover" or "logo"
 
     val pickCoverFromDevice = rememberPlatformImagePicker { path ->
@@ -531,11 +533,12 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                         }
                     }
 
-                    // Interactive Map Preview (180.dp height, 14.dp rounded)
+                    // Interactive Map Preview (196.dp height, 14.dp rounded)
                     OyoPasalMapLocator(
                         latitude = latitude,
                         longitude = longitude,
                         locality = locality,
+                        showReachRing = showReachRing,
                         onAdjustCoordinates = { newLat, newLng ->
                             latitude = newLat
                             longitude = newLng
@@ -544,6 +547,26 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                             district = inferredDistrict
                         }
                     )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Preview 3 km customer reach ring",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Switch(
+                            checked = showReachRing,
+                            onCheckedChange = { showReachRing = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = VendorColors.BrandPurple
+                            )
+                        )
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -864,103 +887,43 @@ private fun OyoPasalMapLocator(
     latitude: Double?,
     longitude: Double?,
     locality: String,
+    showReachRing: Boolean,
     onAdjustCoordinates: (Double, Double) -> Unit
 ) {
     val activeLat = latitude ?: 27.7154
     val activeLng = longitude ?: 85.3123
-    val currentLatState by rememberUpdatedState(activeLat)
-    val currentLngState by rememberUpdatedState(activeLng)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(180.dp)
+            .height(206.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(VendorColors.DarkHeaderCard)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val dx = (offset.x - size.width / 2f) / size.width
-                    val dy = (offset.y - size.height / 2f) / size.height
-                    val newLat = (currentLatState - dy * 0.012).coerceIn(27.60, 27.80)
-                    val newLng = (currentLngState + dx * 0.015).coerceIn(85.20, 85.45)
-                    onAdjustCoordinates(newLat, newLng)
-                }
-            }
-            .pointerInput(Unit) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    val newLat = (currentLatState + dragAmount.y * 0.00004).coerceIn(27.60, 27.80)
-                    val newLng = (currentLngState - dragAmount.x * 0.00004).coerceIn(85.20, 85.45)
-                    onAdjustCoordinates(newLat, newLng)
-                }
-            }
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val grid = Color.White.copy(alpha = 0.09f)
-            val avenue = Color(0xFF8B5CF6).copy(alpha = 0.28f)
-            val shiftX = (((activeLng - 85.3123) * 1800.0).toFloat() % 48f)
-            val shiftY = (((activeLat - 27.7154) * 1800.0).toFloat() % 48f)
-
-            for (i in -1..9) {
-                val x = i * 48f - shiftX
-                drawLine(if (i % 3 == 0) avenue else grid, Offset(x, 0f), Offset(x, size.height), strokeWidth = if (i % 3 == 0) 3f else 1.2f)
-            }
-            for (i in -1..6) {
-                val y = i * 44f + shiftY
-                drawLine(if (i % 2 == 0) avenue else grid, Offset(0f, y), Offset(size.width, y), strokeWidth = if (i % 2 == 0) 3f else 1.2f)
-            }
-        }
-
-        // Center #5B1EE6 Pin Marker
-        Column(
-            modifier = Modifier.align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = VendorColors.BrandPurple,
-                shadowElevation = 6.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.LocationOn,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = if (latitude != null) locality.ifBlank { "Shop Pin" } else "Tap or Drag Pin",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(VendorColors.OpenDotGreen)
-                    .border(2.dp, Color.White, CircleShape)
-            )
-        }
+        RealStreetMapView(
+            centerLat = activeLat,
+            centerLng = activeLng,
+            zoom = 17,
+            draggablePinLat = activeLat,
+            draggablePinLng = activeLng,
+            draggablePinLabel = if (latitude != null) locality.ifBlank { "Shop Pin" } else "Tap or drag shop pin",
+            radiusMeters = if (showReachRing && latitude != null && longitude != null) 3000.0 else null,
+            onPinDraggedOrTapped = { newLat, newLng ->
+                onAdjustCoordinates(newLat, newLng)
+            },
+            modifier = Modifier.fillMaxSize()
+        )
 
         Surface(
             shape = RoundedCornerShape(50),
-            color = Color.Black.copy(alpha = 0.55f),
+            color = Color.Black.copy(alpha = 0.65f),
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(10.dp)
         ) {
             Text(
-                text = "Drag map or tap to fine-tune shop pin",
-                color = Color.White.copy(alpha = 0.9f),
+                text = "Tap or drag map to move storefront pin",
+                color = Color.White.copy(alpha = 0.94f),
                 fontSize = 10.sp,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
             )

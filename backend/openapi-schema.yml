@@ -1,0 +1,1345 @@
+openapi: 3.0.3
+info:
+  title: EZEYWAY API
+  version: 1.0.0
+  description: Nepal hyperlocal marketplace backend with Phone OTP authentication,
+    JWT rotation, and customer/vendor authorization.
+paths:
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Logout'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Logout'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Logout'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: v1_auth_me_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: ''
+    patch:
+      operationId: v1_auth_me_partial_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserProfile'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: ''
+  /api/v1/auth/me/apps/:
+    get:
+      operationId: v1_auth_me_apps_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/otp/request/:
+    post:
+      operationId: v1_auth_otp_request_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OTPRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OTPRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/otp/verify/:
+    post:
+      operationId: v1_auth_otp_verify_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPVerify'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OTPVerify'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OTPVerify'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/token/refresh/:
+    post:
+      operationId: v1_auth_token_refresh_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/vendor/access/:
+    post:
+      operationId: v1_auth_vendor_access_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorAccessRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VendorAccessRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VendorAccessRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorProfile'
+          description: ''
+  /api/v1/offers/:
+    get:
+      operationId: v1_offers_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/offers/{id}/:
+    get:
+      operationId: v1_offers_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/offers/vendor/:
+    get:
+      operationId: v1_offers_vendor_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+          description: ''
+    post:
+      operationId: v1_offers_vendor_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Offer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Offer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Offer'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/offers/vendor/{id}/:
+    get:
+      operationId: v1_offers_vendor_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+    patch:
+      operationId: v1_offers_vendor_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOffer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOffer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOffer'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+    delete:
+      operationId: v1_offers_vendor_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/reviews/:
+    get:
+      operationId: v1_reviews_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Review'
+          description: ''
+    post:
+      operationId: v1_reviews_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Review'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Review'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+  /api/v1/stores/:
+    get:
+      operationId: v1_stores_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Store'
+          description: ''
+  /api/v1/stores/vendor/:
+    get:
+      operationId: v1_stores_vendor_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Store'
+          description: ''
+    post:
+      operationId: v1_stores_vendor_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Store'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Store'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Store'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+          description: ''
+  /api/v1/stores/vendor/{id}/:
+    get:
+      operationId: v1_stores_vendor_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+          description: ''
+    patch:
+      operationId: v1_stores_vendor_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStore'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStore'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStore'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+          description: ''
+  /api/v1/stores/vendor/{id}/location/:
+    patch:
+      operationId: v1_stores_vendor_location_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStoreLocationUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStoreLocationUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStoreLocationUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+          description: ''
+  /api/v1/vouchers/claim/:
+    post:
+      operationId: v1_vouchers_claim_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherClaim'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VoucherClaim'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VoucherClaim'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+          description: ''
+  /api/v1/vouchers/mine/:
+    get:
+      operationId: v1_vouchers_mine_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Voucher'
+          description: ''
+  /api/v1/vouchers/verify/:
+    post:
+      operationId: v1_vouchers_verify_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherVerify'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VoucherVerify'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VoucherVerify'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+          description: ''
+components:
+  schemas:
+    ApprovalStatusEnum:
+      enum:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      - SUSPENDED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `APPROVED` - Approved
+        * `REJECTED` - Rejected
+        * `SUSPENDED` - Suspended
+    Logout:
+      type: object
+      properties:
+        refresh:
+          type: string
+          default: ''
+    OTPRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 24
+        purpose:
+          allOf:
+          - $ref: '#/components/schemas/PurposeEnum'
+          default: AUTH
+        device_id:
+          type: string
+          default: ''
+          maxLength: 128
+      required:
+      - phone
+    OTPVerify:
+      type: object
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+          maxLength: 24
+        otp:
+          type: string
+          pattern: ^\d{6}$
+        device_id:
+          type: string
+          default: ''
+          maxLength: 128
+      required:
+      - challenge_id
+      - otp
+      - phone
+    Offer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        store:
+          type: string
+          format: uuid
+        store_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          maxLength: 160
+        description:
+          type: string
+        badge_label:
+          type: string
+          maxLength: 40
+        qr_code:
+          type: string
+          maxLength: 32
+        original_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        deal_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        total_slots:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        claimed_count:
+          type: integer
+          readOnly: true
+        remaining_slots:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/OfferStatusEnum'
+        starts_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        image_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        locality:
+          type: string
+          readOnly: true
+        district:
+          type: string
+          readOnly: true
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+        distance_km:
+          type: number
+          format: double
+          readOnly: true
+        distance_label:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - claimed_count
+      - created_at
+      - deal_price
+      - distance_km
+      - distance_label
+      - district
+      - expires_at
+      - id
+      - latitude
+      - locality
+      - longitude
+      - qr_code
+      - remaining_slots
+      - store
+      - store_name
+      - title
+      - updated_at
+    OfferStatusEnum:
+      enum:
+      - DRAFT
+      - LIVE
+      - PAUSED
+      - EXPIRED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `LIVE` - Live
+        * `PAUSED` - Paused
+        * `EXPIRED` - Expired
+    PatchedOffer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        store:
+          type: string
+          format: uuid
+        store_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          maxLength: 160
+        description:
+          type: string
+        badge_label:
+          type: string
+          maxLength: 40
+        qr_code:
+          type: string
+          maxLength: 32
+        original_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        deal_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        total_slots:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        claimed_count:
+          type: integer
+          readOnly: true
+        remaining_slots:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/OfferStatusEnum'
+        starts_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        image_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        locality:
+          type: string
+          readOnly: true
+        district:
+          type: string
+          readOnly: true
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+        distance_km:
+          type: number
+          format: double
+          readOnly: true
+        distance_label:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedStore:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 160
+        category:
+          type: string
+          maxLength: 80
+        short_description:
+          type: string
+          maxLength: 320
+        phone_contact:
+          type: string
+          maxLength: 20
+        logo_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        cover_image_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        locality:
+          type: string
+          maxLength: 120
+        municipality:
+          type: string
+          maxLength: 120
+        district:
+          type: string
+          maxLength: 120
+        landmark:
+          type: string
+          maxLength: 255
+        is_open:
+          type: boolean
+        is_verified:
+          type: boolean
+          readOnly: true
+        distance_km:
+          type: number
+          format: double
+          readOnly: true
+        distance_label:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedStoreLocationUpdate:
+      type: object
+      properties:
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        locality:
+          type: string
+          default: ''
+          maxLength: 120
+        municipality:
+          type: string
+          default: ''
+          maxLength: 120
+        district:
+          type: string
+          default: ''
+          maxLength: 120
+        landmark:
+          type: string
+          default: ''
+          maxLength: 255
+    PatchedUserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        phone_e164:
+          type: string
+          readOnly: true
+        phone_verified:
+          type: boolean
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 120
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PurposeEnum:
+      enum:
+      - AUTH
+      - VENDOR_ACCESS
+      type: string
+      description: |-
+        * `AUTH` - Login / Register
+        * `VENDOR_ACCESS` - Vendor Access Verification
+    Review:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        voucher:
+          type: string
+          format: uuid
+        store:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+        merchant_reply:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - customer_name
+      - id
+      - merchant_reply
+      - rating
+      - store
+      - store_name
+      - updated_at
+      - voucher
+    Store:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 160
+        category:
+          type: string
+          maxLength: 80
+        short_description:
+          type: string
+          maxLength: 320
+        phone_contact:
+          type: string
+          maxLength: 20
+        logo_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        cover_image_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        locality:
+          type: string
+          maxLength: 120
+        municipality:
+          type: string
+          maxLength: 120
+        district:
+          type: string
+          maxLength: 120
+        landmark:
+          type: string
+          maxLength: 255
+        is_open:
+          type: boolean
+        is_verified:
+          type: boolean
+          readOnly: true
+        distance_km:
+          type: number
+          format: double
+          readOnly: true
+        distance_label:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - distance_km
+      - distance_label
+      - id
+      - is_verified
+      - name
+      - updated_at
+    TokenRefreshInput:
+      type: object
+      properties:
+        refresh:
+          type: string
+        device_id:
+          type: string
+          default: ''
+          maxLength: 128
+      required:
+      - refresh
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        phone_e164:
+          type: string
+          readOnly: true
+        phone_verified:
+          type: boolean
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 120
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_active
+      - phone_e164
+      - phone_verified
+      - updated_at
+    VendorAccessRequest:
+      type: object
+      properties:
+        business_name:
+          type: string
+          maxLength: 160
+        category:
+          type: string
+          default: ''
+          maxLength: 80
+        phone_contact:
+          type: string
+          default: ''
+          maxLength: 24
+        locality:
+          type: string
+          default: ''
+          maxLength: 120
+        municipality:
+          type: string
+          default: ''
+          maxLength: 120
+        district:
+          type: string
+          default: ''
+          maxLength: 120
+        landmark:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - business_name
+    VendorProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_name:
+          type: string
+          maxLength: 160
+        category:
+          type: string
+          maxLength: 80
+        phone_contact:
+          type: string
+          maxLength: 20
+        approval_status:
+          allOf:
+          - $ref: '#/components/schemas/ApprovalStatusEnum'
+          readOnly: true
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        locality:
+          type: string
+          maxLength: 120
+        municipality:
+          type: string
+          maxLength: 120
+        district:
+          type: string
+          maxLength: 120
+        landmark:
+          type: string
+          maxLength: 255
+        is_open:
+          type: boolean
+        approved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - approval_status
+      - approved_at
+      - business_name
+      - created_at
+      - id
+      - updated_at
+    Voucher:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        offer:
+          type: string
+          format: uuid
+          readOnly: true
+        offer_title:
+          type: string
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        deal_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        qr_token:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VoucherStatusEnum'
+          readOnly: true
+        claimed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        redeemed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - claimed_at
+      - deal_price
+      - expires_at
+      - id
+      - offer
+      - offer_title
+      - qr_token
+      - redeemed_at
+      - status
+      - store_name
+    VoucherClaim:
+      type: object
+      properties:
+        offer_id:
+          type: string
+          format: uuid
+      required:
+      - offer_id
+    VoucherStatusEnum:
+      enum:
+      - ACTIVE
+      - REDEEMED
+      - EXPIRED
+      - CANCELLED
+      type: string
+      description: |-
+        * `ACTIVE` - Active
+        * `REDEEMED` - Redeemed
+        * `EXPIRED` - Expired
+        * `CANCELLED` - Cancelled
+    VoucherVerify:
+      type: object
+      properties:
+        qr_token:
+          type: string
+          maxLength: 24
+      required:
+      - qr_token
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

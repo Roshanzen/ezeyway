@@ -26,6 +26,7 @@ import com.ezeyway.shared.location.calculateDistanceAwayLabel
 import com.ezeyway.shared.location.formatLatLng
 import com.ezeyway.shared.model.Market
 import com.ezeyway.shared.model.Offer
+import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.theme.EzeywayColors
 
 @Composable
@@ -123,17 +124,32 @@ fun DirectionsSheet(
                 }
             }
 
+            Button(
+                onClick = {
+                    val destLat = market.latitude ?: userLat
+                    val destLng = market.longitude ?: userLng
+                    openGoogleMapsDirections(destLat, destLng)
+                },
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Icon(Icons.Filled.Directions, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Get Directions in Google Maps", fontWeight = FontWeight.Bold)
+            }
+
             if (activeOffer != null) {
-                Button(
+                OutlinedButton(
                     onClick = {
                         onDismiss()
                         onOpenOffer(activeOffer.id)
                     },
                     shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
-                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                    border = BorderStroke(1.dp, EzeywayColors.BrandPurple),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Text("View ${activeOffer.badgeLabel} Offer & Get QR", fontWeight = FontWeight.Bold)
+                    Text("View ${activeOffer.badgeLabel} Offer & Get QR", fontWeight = FontWeight.Bold, color = EzeywayColors.BrandPurple)
                 }
             }
 

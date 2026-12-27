@@ -32,6 +32,13 @@ fun VendorApp() {
         }
     }
 
+    LaunchedEffect(Unit) {
+        while (true) {
+            store.syncWithBackend()
+            delay(15000)
+        }
+    }
+
     VendorTheme(darkMode = state.darkMode) {
         Box(modifier = Modifier.fillMaxSize()) {
             when {

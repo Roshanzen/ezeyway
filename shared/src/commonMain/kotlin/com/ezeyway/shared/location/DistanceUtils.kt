@@ -18,15 +18,15 @@ data class NepalPlacePreset(
 }
 
 val NEPAL_PLACE_PRESETS: List<NepalPlacePreset> = listOf(
+    NepalPlacePreset("np-jhamsikhel", "Jhamsikhel", "Lalitpur", 27.6789, 85.3095),
     NepalPlacePreset("np-thamel", "Thamel", "Kathmandu", 27.7154, 85.3123),
     NepalPlacePreset("np-baneshwor", "New Baneshwor", "Kathmandu", 27.6915, 85.3420),
     NepalPlacePreset("np-lokanthali", "Lokanthali", "Bhaktapur", 27.6744, 85.3601),
-    NepalPlacePreset("np-jhamsikhel", "Jhamsikhel", "Lalitpur", 27.6789, 85.3095),
+    NepalPlacePreset("np-pulchowk", "Pulchowk", "Lalitpur", 27.6782, 85.3169),
+    NepalPlacePreset("np-boudha", "Boudha", "Kathmandu", 27.7215, 85.3620),
     NepalPlacePreset("np-patan", "Patan Dhoka", "Lalitpur", 27.6752, 85.3248),
     NepalPlacePreset("np-durbarmarg", "Durbar Marg", "Kathmandu", 27.7107, 85.3175),
     NepalPlacePreset("np-lazimpat", "Lazimpat", "Kathmandu", 27.7218, 85.3202),
-    NepalPlacePreset("np-pulchowk", "Pulchowk", "Lalitpur", 27.6782, 85.3169),
-    NepalPlacePreset("np-boudha", "Boudha", "Kathmandu", 27.7215, 85.3620),
     NepalPlacePreset("np-koteshwor", "Koteshwor", "Kathmandu", 27.6781, 85.3497),
     NepalPlacePreset("np-suryabinayak", "Suryabinayak", "Bhaktapur", 27.6647, 85.4241),
     NepalPlacePreset("np-valley", "Kathmandu Valley", "Kathmandu", DEFAULT_KATHMANDU_LAT, DEFAULT_KATHMANDU_LNG)

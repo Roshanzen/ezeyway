@@ -6,3 +6,13 @@ coverage/
 *.log
 .env*
 !.env.example
+.gradle/
+.kotlin/
+__pycache__/
+*.pyc
+*.db
+local.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

@@ -32,6 +32,8 @@ import com.ezeyway.shared.location.calculateDistanceKm
 import com.ezeyway.shared.model.Market
 import com.ezeyway.shared.model.Offer
 import com.ezeyway.shared.model.ScreenId
+import com.ezeyway.shared.platform.NativeMapPin
+import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.EzeywayStore
@@ -143,86 +145,45 @@ fun UserNearbyMapScreen(
             }
 
             item {
+                val selectedMarket = openLiveStores.firstOrNull { it.id == selectedMarketId }
+                val mapCenterLat = selectedMarket?.latitude ?: state.userLatitude
+                val mapCenterLng = selectedMarket?.longitude ?: state.userLongitude
+                val mapPins = remember(openLiveStores, selectedMarketId, state.offers) {
+                    openLiveStores.mapNotNull { market ->
+                        val sLat = market.latitude ?: return@mapNotNull null
+                        val sLng = market.longitude ?: return@mapNotNull null
+                        val firstOffer = state.offers.firstOrNull { it.marketId == market.id }
+                        NativeMapPin(
+                            id = market.id,
+                            latitude = sLat,
+                            longitude = sLng,
+                            title = market.name,
+                            badgeLabel = firstOffer?.badgeLabel,
+                            selected = selectedMarketId == market.id
+                        )
+                    }
+                }
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = EzeywayColors.DarkHeaderCard),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(204.dp)
+                        .height(236.dp)
                 ) {
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(EzeywayColors.DarkHeaderCard)
-                    ) {
-                        val boxWidth = maxWidth
-                        val boxHeight = maxHeight
-
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val gridColor = Color.White.copy(alpha = 0.08f)
-                            for (i in 1..5) {
-                                val y = size.height * i / 6f
-                                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5f)
-                            }
-                            for (i in 1..5) {
-                                val x = size.width * i / 6f
-                                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.5f)
-                            }
-                        }
-
-                        // Customer Center GPS Marker
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(EzeywayColors.OpenDotGreen)
-                                .border(2.5.dp, Color.White, CircleShape)
-                        )
-
-                        // Plot each live open store using relative lat/lng coordinates
-                        openLiveStores.take(6).forEach { market ->
-                            val sLat = market.latitude ?: return@forEach
-                            val sLng = market.longitude ?: return@forEach
-                            val normX = (0.5f + ((sLng - state.userLongitude) / 0.065).toFloat()).coerceIn(0.10f, 0.80f)
-                            val normY = (0.5f - ((sLat - state.userLatitude) / 0.060).toFloat()).coerceIn(0.12f, 0.82f)
-                            val active = selectedMarketId == market.id
-
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (active) EzeywayColors.BrandPurple else Color.White,
-                                border = BorderStroke(
-                                    width = 1.5.dp,
-                                    color = if (active) Color.White else EzeywayColors.BrandPurple.copy(alpha = 0.45f)
-                                ),
-                                shadowElevation = 4.dp,
-                                modifier = Modifier
-                                    .offset(x = boxWidth * normX - 36.dp, y = boxHeight * normY - 14.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { selectedMarketId = if (active) null else market.id }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.LocationOn,
-                                        contentDescription = null,
-                                        tint = if (active) Color.White else EzeywayColors.BrandPurple,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = market.name.split(" ").first(),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (active) Color.White else EzeywayColors.OnSurfaceLight
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    RealStreetMapView(
+                        centerLat = mapCenterLat,
+                        centerLng = mapCenterLng,
+                        zoom = 15,
+                        pins = mapPins,
+                        userLat = state.userLatitude,
+                        userLng = state.userLongitude,
+                        radiusMeters = state.userRadiusKm * 1000.0,
+                        onMarkerClicked = { clickedId ->
+                            selectedMarketId = if (selectedMarketId == clickedId) null else clickedId
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
 

@@ -38,7 +38,10 @@ import com.ezeyway.shared.location.calculateDistanceAwayLabel
 import com.ezeyway.shared.location.calculateDistanceKm
 import com.ezeyway.shared.location.formatHumanDistance
 import com.ezeyway.shared.model.*
+import com.ezeyway.shared.platform.NativeMapPin
+import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.StorePhotoImage
+import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
@@ -564,89 +567,44 @@ private fun DiscoverInteractiveMapSection(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        val focusMarket = if (selectedPinMarketId != null) activePair?.first else null
+        val mapCenterLat = focusMarket?.latitude ?: state.userLatitude
+        val mapCenterLng = focusMarket?.longitude ?: state.userLongitude
+        val mapPins = remember(pinnedPairs, activePair) {
+            pinnedPairs.map { (market, offer) ->
+                NativeMapPin(
+                    id = market.id,
+                    latitude = market.latitude!!,
+                    longitude = market.longitude!!,
+                    title = market.name,
+                    badgeLabel = offer.badgeLabel,
+                    selected = activePair?.first?.id == market.id
+                )
+            }
+        }
+
         Card(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = EzeywayColors.DarkHeaderCard),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth().height(250.dp)
+            modifier = Modifier.fillMaxWidth().height(265.dp)
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize().background(EzeywayColors.DarkHeaderCard)) {
-                val boxWidth = maxWidth
-                val boxHeight = maxHeight
-
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val grid = Color.White.copy(alpha = 0.08f)
-                    for (i in 1..6) {
-                        val y = size.height * i / 7f
-                        drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.4f)
-                    }
-                    for (i in 1..6) {
-                        val x = size.width * i / 7f
-                        drawLine(grid, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.4f)
-                    }
-                    drawCircle(
-                        color = EzeywayColors.BrandPurple.copy(alpha = 0.14f),
-                        radius = size.minDimension * 0.42f,
-                        center = Offset(size.width / 2f, size.height / 2f)
-                    )
-                    drawCircle(
-                        color = EzeywayColors.BrandPurple.copy(alpha = 0.55f),
-                        radius = size.minDimension * 0.42f,
-                        center = Offset(size.width / 2f, size.height / 2f),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(EzeywayColors.OpenDotGreen)
-                        .border(2.5.dp, Color.White, CircleShape)
+            Box(modifier = Modifier.fillMaxSize()) {
+                RealStreetMapView(
+                    centerLat = mapCenterLat,
+                    centerLng = mapCenterLng,
+                    zoom = 15,
+                    pins = mapPins,
+                    userLat = state.userLatitude,
+                    userLng = state.userLongitude,
+                    radiusMeters = state.userRadiusKm * 1000.0,
+                    onMarkerClicked = { onSelectPin(it) },
+                    modifier = Modifier.fillMaxSize()
                 )
-
-                pinnedPairs.take(8).forEach { (market, offer) ->
-                    val sLat = market.latitude!!
-                    val sLng = market.longitude!!
-                    val normX = (0.5f + ((sLng - state.userLongitude) / 0.070).toFloat()).coerceIn(0.10f, 0.80f)
-                    val normY = (0.5f - ((sLat - state.userLatitude) / 0.065).toFloat()).coerceIn(0.14f, 0.80f)
-                    val selected = activePair?.first?.id == market.id
-
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (selected) EzeywayColors.BrandPurple else Color.White,
-                        border = BorderStroke(1.5.dp, if (selected) Color.White else EzeywayColors.BrandPurple),
-                        shadowElevation = 4.dp,
-                        modifier = Modifier
-                            .offset(x = boxWidth * normX - 40.dp, y = boxHeight * normY - 14.dp)
-                            .clip(RoundedCornerShape(50))
-                            .clickable { onSelectPin(market.id) }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.LocationOn,
-                                contentDescription = null,
-                                tint = if (selected) Color.White else EzeywayColors.BrandPurple,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = offer.badgeLabel,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (selected) Color.White else EzeywayColors.OnSurfaceLight
-                            )
-                        }
-                    }
-                }
 
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color.Black.copy(alpha = 0.62f),
+                    color = Color.Black.copy(alpha = 0.68f),
                     modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
                 ) {
                     Text(
@@ -688,7 +646,15 @@ private fun DiscoverInteractiveMapSection(
                             )
                         }
                         OutlinedButton(
-                            onClick = { onOpenDirections(market, offer) },
+                            onClick = {
+                                val sLat = market.latitude
+                                val sLng = market.longitude
+                                if (sLat != null && sLng != null) {
+                                    openGoogleMapsDirections(sLat, sLng)
+                                } else {
+                                    onOpenDirections(market, offer)
+                                }
+                            },
                             shape = RoundedCornerShape(50),
                             border = BorderStroke(1.dp, EzeywayColors.BrandPurple),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -696,7 +662,7 @@ private fun DiscoverInteractiveMapSection(
                         ) {
                             Icon(Icons.Filled.Directions, contentDescription = null, tint = EzeywayColors.BrandPurple, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Directions", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EzeywayColors.BrandPurple)
+                            Text("Get Directions", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EzeywayColors.BrandPurple)
                         }
                     }
                     Text(offer.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)

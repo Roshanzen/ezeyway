@@ -10,11 +10,14 @@ import com.ezeyway.shared.location.calculateDistanceKm
 import com.ezeyway.shared.location.calculateEtaMinutes
 import com.ezeyway.shared.location.inferKathmanduArea
 import com.ezeyway.shared.model.*
+import com.ezeyway.shared.auth.AuthRepository
 import com.ezeyway.shared.network.ApiAuthSession
 import com.ezeyway.shared.network.EzeywayApiConfig
+import com.ezeyway.shared.network.MarketplaceApi
 import com.ezeyway.shared.platform.CachedUserGeo
 import com.ezeyway.shared.platform.LocalUserGeoCache
 import com.ezeyway.shared.platform.LocalVendorStoreSync
+import com.ezeyway.shared.platform.SecureTokenStorage
 
 class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
     var state by mutableStateOf(EzeywaySeedData.createInitialState(defaultRole))
@@ -31,6 +34,145 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
 
     var apiSession by mutableStateOf<ApiAuthSession?>(null)
         private set
+
+    val authRepository: AuthRepository = AuthRepository()
+    val marketplaceApi: MarketplaceApi = MarketplaceApi()
+
+    var backendConnected by mutableStateOf(false)
+        private set
+
+    private var syncGeneration: Long = 0L
+
+    suspend fun syncWithBackend() {
+        val requestGen = ++syncGeneration
+        val healthy = marketplaceApi.checkHealth().getOrDefault(false)
+        if (requestGen != syncGeneration) return
+        backendConnected = healthy
+        if (!healthy) return
+
+        if (defaultRole == UserRole.BUSINESS) {
+            // Vendor App MUST ONLY load strictly tenant-scoped offers from /api/v1/vendor/offers/.
+            // Never fall back to the public customer offers feed (/api/v1/offers/).
+            val vendorResult = marketplaceApi.fetchVendorOffers()
+            if (requestGen != syncGeneration) return
+            vendorResult.onSuccess { remoteOffers ->
+                val currentStoreId = state.vendorStore.id
+                val scopedOffers = remoteOffers.filter { it.storeId == currentStoreId || currentStoreId.isBlank() }
+                val mappedOffers = scopedOffers.map { ro ->
+                    Offer(
+                        id = ro.id,
+                        marketId = ro.storeId,
+                        template = OfferTemplate.FLASH,
+                        status = OfferStatus.LIVE,
+                        title = ro.title,
+                        description = "${ro.storeName} · ${ro.locality}, ${ro.district}",
+                        badgeLabel = ro.badgeLabel.ifBlank { "FLASH DEAL" },
+                        qrCode = ro.qrCode.ifBlank { "EZ-LIVE" },
+                        qrSlug = ro.qrCode.lowercase(),
+                        scheduleLabel = "Live now",
+                        validUntil = "Active in Django DB",
+                        rating = 0.0,
+                        reviewCount = 0,
+                        likes = 0,
+                        likedByUser = false,
+                        savedByUser = false,
+                        claimedCount = 0,
+                        scansToday = 0,
+                        photoKey = if (ro.badgeLabel.contains("BOGO", ignoreCase = true)) "offer_tea" else "offer_bakery",
+                        priceCurrent = if (ro.dealPrice.isNotBlank()) "NPR ${ro.dealPrice}" else null,
+                        stockRemaining = ro.remainingSlots,
+                        stockTotal = ro.remainingSlots.coerceAtLeast(1)
+                    )
+                }
+                state = state.copy(offers = mappedOffers)
+            }.onFailure {
+                // Unauthorized or no store: clear vendor offers rather than leaking stale/public data
+                state = state.copy(offers = emptyList())
+            }
+            return
+        }
+
+        // Customer App uses the public nearby discovery endpoints
+        val remoteStores = marketplaceApi.fetchPublicStores(
+            lat = state.userLatitude,
+            lng = state.userLongitude,
+            radiusKm = 50.0
+        ).getOrNull().orEmpty()
+        val remoteOffers = marketplaceApi.fetchPublicOffers(
+            lat = state.userLatitude,
+            lng = state.userLongitude,
+            radiusKm = 50.0
+        ).getOrNull().orEmpty()
+        if (requestGen != syncGeneration) return
+
+        var nextMarkets = state.markets
+        var nextOffers = state.offers
+
+        if (remoteStores.isNotEmpty()) {
+            nextMarkets = remoteStores.map { rs ->
+                val cat = MarketCategory.entries.firstOrNull {
+                    it.label.equals(rs.category, ignoreCase = true)
+                } ?: MarketCategory.FOOD_BAKERY
+                Market(
+                    id = rs.id,
+                    code = "EZ-${rs.id.take(4).uppercase()}",
+                    name = rs.name,
+                    category = cat,
+                    neighborhood = listOf(rs.locality, rs.district).filter { it.isNotBlank() }.joinToString(", "),
+                    address = listOf(rs.locality, rs.district).filter { it.isNotBlank() }.joinToString(", "),
+                    distanceKm = if (rs.latitude != null && rs.longitude != null) {
+                        calculateDistanceKm(state.userLatitude, state.userLongitude, rs.latitude, rs.longitude)
+                    } else 0.0,
+                    etaMinutes = 8,
+                    verified = true,
+                    photoKey = if (cat == MarketCategory.TEA_COFFEE) "offer_tea" else "offer_bakery",
+                    opens = "08:00 AM",
+                    closes = "08:00 PM",
+                    badge = "LIVE",
+                    rating = 4.8,
+                    reviewCount = 0,
+                    ownedByBusiness = false,
+                    highlightDeal = "Live Flash Deals",
+                    latitude = rs.latitude,
+                    longitude = rs.longitude,
+                    locality = rs.locality,
+                    district = rs.district,
+                    isOpen = rs.isOpen
+                )
+            }
+        }
+
+        if (remoteOffers.isNotEmpty()) {
+            nextOffers = remoteOffers.map { ro ->
+                Offer(
+                    id = ro.id,
+                    marketId = ro.storeId,
+                    template = OfferTemplate.FLASH,
+                    status = OfferStatus.LIVE,
+                    title = ro.title,
+                    description = "${ro.storeName} · ${ro.locality}, ${ro.district}",
+                    badgeLabel = ro.badgeLabel.ifBlank { "FLASH DEAL" },
+                    qrCode = ro.qrCode.ifBlank { "EZ-LIVE" },
+                    qrSlug = ro.qrCode.lowercase(),
+                    scheduleLabel = "Live now",
+                    validUntil = "Active in Django DB",
+                    rating = 0.0,
+                    reviewCount = 0,
+                    likes = 0,
+                    likedByUser = false,
+                    savedByUser = false,
+                    claimedCount = 0,
+                    scansToday = 0,
+                    photoKey = if (ro.badgeLabel.contains("BOGO", ignoreCase = true)) "offer_tea" else "offer_bakery",
+                    priceCurrent = if (ro.dealPrice.isNotBlank()) "NPR ${ro.dealPrice}" else null,
+                    stockRemaining = ro.remainingSlots,
+                    stockTotal = ro.remainingSlots.coerceAtLeast(1)
+                )
+            }
+        }
+
+        state = state.copy(markets = nextMarkets, offers = nextOffers)
+    }
 
     var gpsBannerMessage by mutableStateOf<String?>(null)
         private set
@@ -111,6 +253,8 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
     }
 
     fun signOut() {
+        syncGeneration++
+        SecureTokenStorage.clearTokens()
         businessOnboardingOpen = false
         apiSession = null
         state = state.copy(
@@ -118,7 +262,8 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
             webViewMode = false,
             role = defaultRole,
             activeScreen = ScreenId.LOGIN,
-            screenHistory = emptyList()
+            screenHistory = emptyList(),
+            offers = if (defaultRole == UserRole.BUSINESS) emptyList() else state.offers
         )
         showToast("Signed out")
     }
@@ -569,7 +714,7 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         val cleanName = storeName.trim().ifEmpty { state.vendorStore.storeName }
         val cleanPhone = phoneNumber.trim()
         val cleanDesc = shortDescription.trim()
-        val cleanLocality = locality.trim().ifEmpty { "Thamel" }
+        val cleanLocality = locality.trim()
         val cleanDistrict = district.trim().ifEmpty { "Kathmandu" }
         val cleanLandmark = landmark.trim()
         val draft = VendorStore(
