@@ -53,7 +53,7 @@ object EzeywaySeedData {
             )
         ),
         vendorStore = VendorStore(
-            id = "mkt-himalayan",
+            id = "",
             storeName = "Himalayan Bakehouse",
             category = MarketCategory.FOOD_BAKERY.label,
             shortDescription = "Stone-oven sourdough, warm croissants & Ilam chiya fresh from Mandala Street.",

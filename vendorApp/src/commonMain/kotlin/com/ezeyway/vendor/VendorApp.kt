@@ -59,6 +59,9 @@ fun VendorApp() {
                 !state.isAuthenticated || state.activeScreen == ScreenId.LOGIN -> {
                     VendorLoginScreen(store = store)
                 }
+                state.user.vendorId.isNullOrBlank() || state.user.vendorStatus != "APPROVED" -> {
+                    VendorOnboardingScreen(store = store)
+                }
                 state.activeScreen == ScreenId.BIZ_OFFERS -> VendorOffersScreen(store) { scannerOpen = true }
                 state.activeScreen == ScreenId.BIZ_STUDIO -> VendorCreateOfferScreen(store) { scannerOpen = true }
                 state.activeScreen == ScreenId.BIZ_MARKETS -> VendorMarketsScreen(store) { scannerOpen = true }

@@ -74,6 +74,11 @@ fun EzeywayLoginScaffold(
     onPhoneChange: (String) -> Unit,
     mpin: String,
     onMpinChange: (String) -> Unit,
+    otpSent: Boolean = false,
+    isLoading: Boolean = false,
+    cooldownSeconds: Int = 0,
+    infoMessage: String? = null,
+    onResetOtp: (() -> Unit)? = null,
     error: String?,
     onSubmit: () -> Unit,
     onToggleSignUp: () -> Unit
@@ -373,28 +378,53 @@ fun EzeywayLoginScaffold(
                             )
                         }
 
-                        // Full-width 4-digit MPIN Input with masked dots & eye toggle
-                        OutlinedTextField(
-                            value = mpin,
-                            onValueChange = onMpinChange,
-                            label = { Text("4-digit MPIN") },
-                            placeholder = { Text("••••") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = inputColors,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            visualTransformation = if (showMpin) VisualTransformation.None else PasswordVisualTransformation('\u2022'),
-                            trailingIcon = {
-                                IconButton(onClick = { showMpin = !showMpin }) {
-                                    Icon(
-                                        imageVector = if (showMpin) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                        contentDescription = if (showMpin) "Hide MPIN" else "Show MPIN",
-                                        tint = labelMuted
+                        // 6-digit OTP Input (shown once OTP is requested)
+                        if (otpSent) {
+                            OutlinedTextField(
+                                value = mpin,
+                                onValueChange = onMpinChange,
+                                label = { Text("6-digit OTP") },
+                                placeholder = { Text("123456") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = inputColors,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                visualTransformation = if (showMpin) VisualTransformation.None else PasswordVisualTransformation('\u2022'),
+                                trailingIcon = {
+                                    IconButton(onClick = { showMpin = !showMpin }) {
+                                        Icon(
+                                            imageVector = if (showMpin) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                            contentDescription = if (showMpin) "Hide OTP" else "Show OTP",
+                                            tint = labelMuted
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (onResetOtp != null) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    Text(
+                                        text = "Change number / Resend",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = accentPurple,
+                                        modifier = Modifier.clickable(enabled = !isLoading, onClick = onResetOtp)
                                     )
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                            }
+                        }
+
+                        if (!infoMessage.isNullOrBlank()) {
+                            Text(
+                                text = infoMessage,
+                                color = accentPurple,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
 
                         if (error != null) {
                             Text(
@@ -406,6 +436,7 @@ fun EzeywayLoginScaffold(
                         }
 
                         // Primary CTA Button (Full-width pill, 52.dp height, gradient purple + right arrow)
+                        val buttonBlocked = isLoading || (!otpSent && cooldownSeconds > 0)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -418,25 +449,33 @@ fun EzeywayLoginScaffold(
                                 )
                                 .clip(RoundedCornerShape(50))
                                 .background(purpleGradient)
-                                .clickable(onClick = onSubmit),
+                                .clickable(enabled = !buttonBlocked, onClick = onSubmit),
                             contentAlignment = Alignment.Center
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = ctaLabel,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                if (isLoading) {
+                                    CircularProgressIndicator(
+                                        color = Color.White,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                } else {
+                                    Text(
+                                        text = if (!otpSent && cooldownSeconds > 0) "Retry in ${cooldownSeconds}s" else ctaLabel,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }

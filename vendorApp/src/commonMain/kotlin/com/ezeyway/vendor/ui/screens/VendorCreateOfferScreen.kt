@@ -14,20 +14,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.model.OfferTemplate
 import com.ezeyway.shared.model.ScreenId
+import com.ezeyway.shared.platform.rememberPlatformImagePicker
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.vendor.ui.components.VendorShell
+import kotlinx.coroutines.launch
 
 @Composable
 fun VendorCreateOfferScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
-    val myMarkets = store.state.markets.filter { it.ownedByBusiness }
-    val selectedMarketId = myMarkets.firstOrNull()?.id ?: store.state.markets.first().id
+    val scope = rememberCoroutineScope()
     var template by remember { mutableStateOf(store.state.studioTemplate) }
     var title by remember { mutableStateOf("Warm Sourdough & Masala Chiya") }
     var badge by remember { mutableStateOf("30% OFF") }
     var durationHours by remember { mutableStateOf(4) }
     var stockLimit by remember { mutableStateOf("25") }
+    var pickedLocalPath by remember { mutableStateOf<String?>(null) }
     var description by remember { mutableStateOf("Freshly baked batch paired with spiced Ilam chiya. Scan counter QR to redeem.") }
+    var isPublishing by remember { mutableStateOf(false) }
+
+    val pickImage = rememberPlatformImagePicker { pickedLocalPath = it }
 
     VendorShell(store = store, activeTab = ScreenId.BIZ_OFFERS, onOpenScanner = onOpenScanner) { padding ->
         Column(
@@ -51,26 +56,42 @@ fun VendorCreateOfferScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {})
                 }
             }
             OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                OutlinedButton(onClick = { pickImage() }, modifier = Modifier.height(48.dp)) {
+                    Text(if (pickedLocalPath.isNullOrBlank()) "Pick Offer Photo" else "Change Photo")
+                }
+                if (!pickedLocalPath.isNullOrBlank()) {
+                    Text(
+                        text = pickedLocalPath!!.substringAfterLast('\\').substringAfterLast('/'),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
             Button(
                 onClick = {
-                    if (title.isNotBlank()) {
-                        store.publishOffer(
-                            marketId = selectedMarketId,
-                            template = template,
-                            title = title,
-                            badgeLabel = badge,
-                            description = description,
-                            validUntil = "Ends in ${durationHours.toString().padStart(2, '0')}:00:00",
-                            stockLimit = stockLimit.toIntOrNull() ?: 25,
-                            countdownSeconds = durationHours * 3600
-                        )
+                    if (title.isNotBlank() && !isPublishing) {
+                        scope.launch {
+                            isPublishing = true
+                            store.publishOfferToBackend(
+                                template = template,
+                                title = title,
+                                badgeLabel = badge,
+                                description = description,
+                                durationHours = durationHours,
+                                localImagePath = pickedLocalPath,
+                                stockLimit = stockLimit.toIntOrNull()?.coerceAtLeast(1) ?: 25
+                            )
+                            isPublishing = false
+                        }
                     }
                 },
+                enabled = !isPublishing,
                 colors = ButtonDefaults.buttonColors(containerColor = VendorColors.BrandPurple, contentColor = Color.White),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text("Publish Live Offer & Generate QR", fontWeight = FontWeight.Bold)
+                Text(if (isPublishing) "Publishing..." else "Publish Live Offer & Generate QR", fontWeight = FontWeight.Bold)
             }
         }
     }

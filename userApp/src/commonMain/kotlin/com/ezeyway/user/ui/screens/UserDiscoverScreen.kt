@@ -715,7 +715,6 @@ private fun OfferStoryReels(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -724,103 +723,6 @@ private fun OfferStoryReels(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-
-            // List / Map View Toggle Pill
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Row(modifier = Modifier.padding(2.dp)) {
-                    listOf(false to "List", true to "Map").forEach { (mapOpt, label) ->
-                        val active = isMapView == mapOpt
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (active) EzeywayColors.BrandPurple else Color.Transparent,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable { onToggleMapView(mapOpt) }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (mapOpt) Icons.Filled.Map else Icons.Filled.ViewAgenda,
-                                    contentDescription = label,
-                                    tint = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Text(
-                                    text = label,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Selectable Radius Filter Pills (1 km, 3 km, 5 km, 10 km) + Ordering Pill
-        LazyRow(
-            contentPadding = PaddingValues(start = 16.dp, end = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(listOf(1, 3, 5, 10), key = { "rad-$it" }) { km ->
-                val selected = radiusKm == km
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (selected) EzeywayColors.BrandPurple else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (selected) EzeywayColors.BrandPurple else MaterialTheme.colorScheme.outlineVariant
-                    ),
-                    modifier = Modifier
-                        .heightIn(min = 38.dp)
-                        .clip(RoundedCornerShape(50))
-                        .clickable { onSelectRadius(km) }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Within $km km",
-                            fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                        )
-                    }
-                }
-            }
-
-            item {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onToggleOrdering)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Filled.SwapVert, contentDescription = null, tint = EzeywayColors.BrandPurple, modifier = Modifier.size(13.dp))
-                        Text(
-                            text = if (ordering == "distance") "Nearest" else "Popular",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
-                        )
-                    }
-                }
-            }
         }
 
         LazyRow(
@@ -881,12 +783,14 @@ private fun OfferStoryReels(
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = EzeywayColors.Accent,
+                            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
                             modifier = Modifier.align(Alignment.BottomCenter)
                         ) {
                             Text(
                                 text = offer.badgeLabel,
                                 color = Color.White,
-                                fontSize = 9.sp,
+                                fontSize = 8.sp,
+                                lineHeight = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

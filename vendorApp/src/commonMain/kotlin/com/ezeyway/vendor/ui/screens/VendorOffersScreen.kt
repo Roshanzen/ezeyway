@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.model.OfferStatus
 import com.ezeyway.shared.model.ScreenId
+import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
@@ -110,7 +111,13 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Image(painter = ezeywayPhotoPainter(offer.photoKey), contentDescription = offer.title, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)))
+                            StorePhotoImage(
+                                imageRef = offer.imageUrl,
+                                fallbackKey = offer.photoKey,
+                                contentDescription = offer.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(10.dp))
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(offer.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${offer.qrCode} · ${offer.viewsCount} views · ${offer.claimedCount} claims", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

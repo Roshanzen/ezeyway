@@ -41,6 +41,9 @@ kotlin {
             api(compose.desktop.currentOs)
             api(libs.kotlinx.coroutines.swing)
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
     }
 }
 

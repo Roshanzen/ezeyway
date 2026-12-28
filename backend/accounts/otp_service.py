@@ -37,38 +37,58 @@ def compute_otp_digest(challenge_id: str, phone_e164: str, otp_code: str) -> str
     return hmac.new(secret, msg, hashlib.sha256).hexdigest()
 
 
-def _increment_counter(key: str, window_seconds: int, limit: int) -> bool:
-    """
-    Atomic counter increment using Django cache (Redis INCR in production).
-    Returns True if allowed, False if limit exceeded.
-    """
-    added = cache.add(key, 1, timeout=window_seconds)
-    if added:
-        return True
+def _remaining_window_seconds(key: str, default_window: int) -> int:
+    exp_ts = cache.get(f"{key}:exp")
+    if exp_ts is not None:
+        return max(1, int(exp_ts - timezone.now().timestamp()))
+    return default_window
+
+
+def _check_counter_under_limit(key: str, window_seconds: int, limit: int) -> tuple[bool, int]:
+    current = cache.get(key) or 0
+    if current >= limit:
+        return False, _remaining_window_seconds(key, window_seconds)
+    return True, 0
+
+
+def _record_counter_hit(key: str, window_seconds: int) -> None:
+    if cache.add(key, 1, timeout=window_seconds):
+        cache.set(f"{key}:exp", timezone.now().timestamp() + window_seconds, timeout=window_seconds)
+        return
     try:
-        current = cache.incr(key)
+        cache.incr(key)
     except ValueError:
         cache.set(key, 1, timeout=window_seconds)
-        current = 1
-    return current <= limit
+        cache.set(f"{key}:exp", timezone.now().timestamp() + window_seconds, timeout=window_seconds)
+
+
+def _rate_limit_keys(phone_e164: str, ip_address: str | None, device_id: str) -> list[tuple[str, int, str]]:
+    window = getattr(settings, "OTP_RATE_WINDOW_SECONDS", 900)
+    phone_hash = hashlib.sha256(phone_e164.encode("utf-8")).hexdigest()[:16]
+    entries = [
+        (f"otp:rl:phone:{phone_hash}", settings.OTP_RATE_PHONE_PER_HOUR, "Too many OTP requests for this phone number."),
+    ]
+    if ip_address:
+        ip_hash = hashlib.sha256(ip_address.encode("utf-8")).hexdigest()[:16]
+        entries.append((f"otp:rl:ip:{ip_hash}", settings.OTP_RATE_IP_PER_HOUR, "Too many OTP requests from this network."))
+    if device_id:
+        dev_hash = hashlib.sha256(device_id.encode("utf-8")).hexdigest()[:16]
+        entries.append((f"otp:rl:dev:{dev_hash}", settings.OTP_RATE_DEVICE_PER_HOUR, "Too many OTP requests from this device."))
+    return [(k, lim, msg) for k, lim, msg in entries]
 
 
 def check_otp_rate_limits(phone_e164: str, ip_address: str | None, device_id: str) -> None:
-    window = 3600
-    phone_hash = hashlib.sha256(phone_e164.encode("utf-8")).hexdigest()[:16]
+    window = getattr(settings, "OTP_RATE_WINDOW_SECONDS", 900)
+    for key, limit, msg in _rate_limit_keys(phone_e164, ip_address, device_id):
+        allowed, retry_after = _check_counter_under_limit(key, window, limit)
+        if not allowed:
+            raise OTPThrottleError(f"{msg} Please wait {retry_after} seconds.", retry_after=retry_after)
 
-    if not _increment_counter(f"otp:rl:phone:{phone_hash}", window, settings.OTP_RATE_PHONE_PER_HOUR):
-        raise OTPThrottleError("Too many OTP requests for this phone number. Please try later.", retry_after=300)
 
-    if ip_address:
-        ip_hash = hashlib.sha256(ip_address.encode("utf-8")).hexdigest()[:16]
-        if not _increment_counter(f"otp:rl:ip:{ip_hash}", window, settings.OTP_RATE_IP_PER_HOUR):
-            raise OTPThrottleError("Too many OTP requests from this network. Please try later.", retry_after=300)
-
-    if device_id:
-        dev_hash = hashlib.sha256(device_id.encode("utf-8")).hexdigest()[:16]
-        if not _increment_counter(f"otp:rl:dev:{dev_hash}", window, settings.OTP_RATE_DEVICE_PER_HOUR):
-            raise OTPThrottleError("Too many OTP requests from this device. Please try later.", retry_after=300)
+def record_otp_rate_limit_hits(phone_e164: str, ip_address: str | None, device_id: str) -> None:
+    window = getattr(settings, "OTP_RATE_WINDOW_SECONDS", 900)
+    for key, _, _ in _rate_limit_keys(phone_e164, ip_address, device_id):
+        _record_counter_hit(key, window)
 
 
 def request_otp_challenge(
@@ -120,13 +140,17 @@ def request_otp_challenge(
         challenge.save(update_fields=["otp_hmac_digest"])
 
     provider = get_sms_provider()
-    message = f"Your EZEYWAY verification code is {otp_code}. It expires in 5 minutes."
+    message = f"Your EZEYWAY verification code is {otp_code}. Valid for 5 minutes."
     try:
         sms_result = provider.send_otp(phone_e164, message)
         challenge.sms_provider = sms_result.provider
         challenge.sms_message_id = sms_result.message_id
         challenge.save(update_fields=["sms_provider", "sms_message_id"])
-    except SMSDeliveryError:
+        # Only count toward OTP rate limit quota after SMS gateway succeeds
+        record_otp_rate_limit_hits(phone_e164, ip_address, device_id)
+    except SMSDeliveryError as exc:
+        if settings.DEBUG:
+            exc.debug_otp = otp_code
         challenge.invalidated_at = timezone.now()
         challenge.save(update_fields=["invalidated_at"])
         AuditLog.objects.create(
@@ -134,7 +158,11 @@ def request_otp_challenge(
             phone_e164=phone_e164,
             ip_address=ip_address,
             device_id=device_id[:128],
-            metadata={"challenge_id": str(challenge.id), "provider": provider.name},
+            metadata={
+                "challenge_id": str(challenge.id),
+                "provider": provider.name,
+                "gateway_error": exc.gateway_error or {"detail": str(exc)},
+            },
         )
         raise
 
@@ -149,7 +177,7 @@ def request_otp_challenge(
 
 
 def verify_and_consume_otp(
-    challenge_id: str,
+    challenge_id: str | None,
     phone_e164: str,
     otp_code: str,
     ip_address: str | None = None,
@@ -160,11 +188,15 @@ def verify_and_consume_otp(
     verified_challenge: OTPChallenge | None = None
 
     with transaction.atomic():
-        challenge = (
-            OTPChallenge.objects.select_for_update()
-            .filter(id=challenge_id, phone_e164=phone_e164)
-            .first()
-        )
+        qs = OTPChallenge.objects.select_for_update().filter(phone_e164=phone_e164)
+        if challenge_id:
+            challenge = qs.filter(id=challenge_id).first()
+        else:
+            challenge = (
+                qs.filter(consumed_at__isnull=True, invalidated_at__isnull=True)
+                .order_by("-created_at")
+                .first()
+            )
         if not challenge:
             error = OTPVerificationError("Invalid or expired verification challenge.", code="not_found")
         elif challenge.consumed_at is not None:

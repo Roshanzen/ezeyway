@@ -174,26 +174,18 @@ fun VendorShell(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Notifications,
-                                contentDescription = "Notifications",
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = "Notifications",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
                         if (hasUnreadNotifications && activeTab == ScreenId.BIZ_INSIGHTS) {
                             Box(
                                 modifier = Modifier
                                     .size(9.dp)
                                     .align(Alignment.TopEnd)
-                                    .offset(x = (-5).dp, y = 5.dp)
+                                    .offset(x = (-10).dp, y = 10.dp)
                                     .clip(CircleShape)
                                     .background(VendorColors.ErrorRed)
                                     .border(1.5.dp, VendorColors.BrandPurple, CircleShape)

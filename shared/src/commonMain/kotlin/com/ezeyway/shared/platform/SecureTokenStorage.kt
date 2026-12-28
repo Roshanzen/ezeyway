@@ -10,6 +10,7 @@ import com.ezeyway.shared.auth.AuthTokens
  * - Desktop: Local user-home credential file
  */
 expect object SecureTokenStorage {
+    fun configureScope(scope: String)
     fun saveTokens(tokens: AuthTokens)
     fun loadTokens(): AuthTokens?
     fun clearTokens()

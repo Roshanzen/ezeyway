@@ -305,8 +305,9 @@ private fun DashboardOfferRowCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                painter = ezeywayPhotoPainter(offer.photoKey),
+            StorePhotoImage(
+                imageRef = offer.imageUrl,
+                fallbackKey = offer.photoKey,
                 contentDescription = offer.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

@@ -16,12 +16,18 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
+import kotlinx.coroutines.launch
 
 @Composable
 fun VendorReviewsScreen(store: EzeywayStore) {
     val reviews = store.state.reviews
+    val scope = rememberCoroutineScope()
     var replyingId by remember { mutableStateOf<String?>(null) }
     var replyText by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        store.syncWithBackend()
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         EzeywayContextualHeader(
@@ -53,7 +59,11 @@ fun VendorReviewsScreen(store: EzeywayStore) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(value = replyText, onValueChange = { replyText = it }, modifier = Modifier.weight(1f), singleLine = true)
                                 Button(onClick = {
-                                    store.replyToReview(rev.id, replyText)
+                                    val targetId = rev.id
+                                    val msg = replyText
+                                    scope.launch {
+                                        store.replyToReviewInBackend(targetId, msg)
+                                    }
                                     replyText = ""
                                     replyingId = null
                                 }) { Text("Send") }

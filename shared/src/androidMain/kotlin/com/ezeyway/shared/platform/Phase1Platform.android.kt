@@ -50,3 +50,10 @@ actual object FavouriteStoreCache {
             .apply()
     }
 }
+
+actual fun futureIsoTimestamp(hoursFromNow: Int): String {
+    val sdf = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
+    sdf.timeZone = java.util.TimeZone.getTimeZone("UTC")
+    val targetMs = System.currentTimeMillis() + hoursFromNow.coerceAtLeast(1) * 3600_000L
+    return sdf.format(java.util.Date(targetMs))
+}

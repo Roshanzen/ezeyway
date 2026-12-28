@@ -265,3 +265,31 @@ class VendorOfferTenantIsolationTests(TestCase):
         self.assertEqual(near.data["count"], 1)
         self.assertEqual(near.data["results"][0]["store_name"], "Himalayan Bakehouse")
         self.assertEqual(near.data["results"][0]["distance_label"], "50 m")
+
+    def test_image_upload_201_and_vendor_offer_creation(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        client = APIClient()
+        client.force_authenticate(user=self.user_carunchy)
+        img = SimpleUploadedFile("test.jpg", b"\xff\xd8\xff\xe0\x00\x10JFIF", content_type="image/jpeg")
+        upload_res = client.post("/api/v1/uploads/", {"image": img}, format="multipart")
+        self.assertEqual(upload_res.status_code, 201)
+        self.assertIn("url", upload_res.data)
+        self.assertIn("image_url", upload_res.data)
+        self.assertIn("file_url", upload_res.data)
+
+        offer_res = client.post(
+            "/api/v1/vendor/offers/",
+            {
+                "title": "Uploaded Photo Offer",
+                "badge_label": "20% OFF",
+                "qr_code": "EZ-UP201",
+                "deal_price": "240.00",
+                "total_slots": 15,
+                "expires_at": (timezone.now() + timedelta(hours=4)).isoformat(),
+                "image_url": upload_res.data["url"],
+            },
+            format="json",
+        )
+        self.assertEqual(offer_res.status_code, 201)
+        self.assertEqual(offer_res.data["image_url"], upload_res.data["url"])

@@ -20,3 +20,9 @@ actual object FavouriteStoreCache {
         NSUserDefaults.standardUserDefaults.setObject(ids.toList(), forKey = KEY)
     }
 }
+
+actual fun futureIsoTimestamp(hoursFromNow: Int): String {
+    val formatter = platform.Foundation.NSISO8601DateFormatter()
+    val date = platform.Foundation.NSDate(timeIntervalSinceNow = hoursFromNow.coerceAtLeast(1) * 3600.0)
+    return formatter.stringFromDate(date)
+}

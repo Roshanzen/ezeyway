@@ -10,19 +10,29 @@ import com.ezeyway.shared.location.calculateDistanceKm
 import com.ezeyway.shared.location.calculateEtaMinutes
 import com.ezeyway.shared.location.inferKathmanduArea
 import com.ezeyway.shared.model.*
+import com.ezeyway.shared.auth.AuthError
 import com.ezeyway.shared.auth.AuthRepository
+import com.ezeyway.shared.auth.OtpChallengeResponse
+import com.ezeyway.shared.auth.OtpVerifyResponse
+import com.ezeyway.shared.auth.VendorAccessPayload
 import com.ezeyway.shared.network.ApiAuthSession
 import com.ezeyway.shared.network.EzeywayApiConfig
 import com.ezeyway.shared.network.MarketplaceApi
+import com.ezeyway.shared.network.RemoteOfferDto
 import com.ezeyway.shared.phase1.buildWhatsAppOfferMessage
 import com.ezeyway.shared.platform.CachedUserGeo
 import com.ezeyway.shared.platform.FavouriteStoreCache
 import com.ezeyway.shared.platform.LocalUserGeoCache
 import com.ezeyway.shared.platform.LocalVendorStoreSync
 import com.ezeyway.shared.platform.SecureTokenStorage
+import com.ezeyway.shared.platform.futureIsoTimestamp
 import com.ezeyway.shared.platform.shareOfferText
 
 class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
+    init {
+        SecureTokenStorage.configureScope(if (defaultRole == UserRole.BUSINESS) "vendor" else "user")
+    }
+
     var state by mutableStateOf(EzeywaySeedData.createInitialState(defaultRole))
         private set
 
@@ -79,6 +89,37 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
 
     private var syncGeneration: Long = 0L
 
+    private fun mapRemoteOfferToOffer(
+        ro: RemoteOfferDto,
+        fallbackPhotoKey: String = "offer_bakery",
+        localImageOverride: String? = null
+    ): Offer = Offer(
+        id = ro.id,
+        marketId = ro.storeId,
+        template = OfferTemplate.FLASH,
+        status = if (ro.status.equals("PAUSED", ignoreCase = true)) OfferStatus.ENDED else OfferStatus.LIVE,
+        title = ro.title,
+        description = "${ro.storeName} · ${ro.locality}, ${ro.district}",
+        badgeLabel = ro.badgeLabel.ifBlank { "FLASH DEAL" },
+        qrCode = ro.qrCode.ifBlank { "QR #EZ-LIVE" },
+        qrSlug = ro.qrCode.lowercase(),
+        scheduleLabel = ro.distanceLabel?.let { "$it · 10 min pickup" } ?: "Live now",
+        validUntil = "Active in Django DB",
+        rating = 0.0,
+        reviewCount = 0,
+        likes = 0,
+        likedByUser = false,
+        savedByUser = false,
+        claimedCount = 0,
+        scansToday = 0,
+        photoKey = if (ro.badgeLabel.contains("BOGO", ignoreCase = true)) "offer_tea" else fallbackPhotoKey,
+        imageUrl = ro.imageUrl ?: localImageOverride,
+        priceOriginal = if (ro.originalPrice.isNotBlank()) "NPR ${ro.originalPrice}" else null,
+        priceCurrent = if (ro.dealPrice.isNotBlank()) "NPR ${ro.dealPrice}" else null,
+        stockRemaining = ro.remainingSlots,
+        stockTotal = ro.remainingSlots.coerceAtLeast(1)
+    )
+
     suspend fun syncWithBackend() {
         val requestGen = ++syncGeneration
         val healthy = marketplaceApi.checkHealth().getOrDefault(false)
@@ -87,64 +128,93 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         if (!healthy) return
 
         if (defaultRole == UserRole.BUSINESS) {
+            if (state.isAuthenticated) {
+                refreshAuthenticatedProfile()
+            }
+            // Sync the authenticated merchant's own store so Dashboard never shows a previous vendor's cached store
+            marketplaceApi.fetchVendorStore().onSuccess { remoteStore ->
+                if (remoteStore != null) {
+                    val cat = MarketCategory.entries.firstOrNull {
+                        it.label.equals(remoteStore.category, ignoreCase = true)
+                    } ?: state.businessSettings.category
+                    val syncedVendor = state.vendorStore.copy(
+                        id = remoteStore.id,
+                        storeName = remoteStore.name.ifBlank { state.vendorStore.storeName },
+                        category = remoteStore.category.ifBlank { cat.label },
+                        locality = remoteStore.locality.ifBlank { state.vendorStore.locality },
+                        district = remoteStore.district.ifBlank { state.vendorStore.district },
+                        latitude = remoteStore.latitude ?: state.vendorStore.latitude,
+                        longitude = remoteStore.longitude ?: state.vendorStore.longitude,
+                        isOpen = remoteStore.isOpen
+                    )
+                    applySyncedVendorStore(syncedVendor, categoryOverride = cat)
+                }
+            }
             // Vendor App MUST ONLY load strictly tenant-scoped offers from /api/v1/vendor/offers/.
             // Never fall back to the public customer offers feed (/api/v1/offers/).
             val vendorResult = marketplaceApi.fetchVendorOffers()
             if (requestGen != syncGeneration) return
             vendorResult.onSuccess { remoteOffers ->
-                val currentStoreId = state.vendorStore.id
-                val scopedOffers = remoteOffers.filter { it.storeId == currentStoreId || currentStoreId.isBlank() }
+                val currentStoreId = state.vendorStore.id.ifBlank { state.user.storeId.orEmpty() }
+                val scopedOffers = remoteOffers.filter { currentStoreId.isBlank() || it.storeId == currentStoreId }
+                val existingById = state.offers.associateBy { it.id }
                 val mappedOffers = scopedOffers.map { ro ->
-                    Offer(
-                        id = ro.id,
-                        marketId = ro.storeId,
-                        template = OfferTemplate.FLASH,
-                        status = OfferStatus.LIVE,
-                        title = ro.title,
-                        description = "${ro.storeName} · ${ro.locality}, ${ro.district}",
-                        badgeLabel = ro.badgeLabel.ifBlank { "FLASH DEAL" },
-                        qrCode = ro.qrCode.ifBlank { "EZ-LIVE" },
-                        qrSlug = ro.qrCode.lowercase(),
-                        scheduleLabel = "Live now",
-                        validUntil = "Active in Django DB",
-                        rating = 0.0,
-                        reviewCount = 0,
-                        likes = 0,
-                        likedByUser = false,
-                        savedByUser = false,
-                        claimedCount = 0,
-                        scansToday = 0,
-                        photoKey = if (ro.badgeLabel.contains("BOGO", ignoreCase = true)) "offer_tea" else "offer_bakery",
-                        priceCurrent = if (ro.dealPrice.isNotBlank()) "NPR ${ro.dealPrice}" else null,
-                        stockRemaining = ro.remainingSlots,
-                        stockTotal = ro.remainingSlots.coerceAtLeast(1)
+                    val prev = existingById[ro.id]
+                    mapRemoteOfferToOffer(
+                        ro = ro,
+                        fallbackPhotoKey = prev?.photoKey ?: "offer_bakery",
+                        localImageOverride = prev?.imageUrl
                     )
                 }
                 state = state.copy(offers = mappedOffers)
-            }.onFailure {
-                // Unauthorized or no store: clear vendor offers rather than leaking stale/public data
-                state = state.copy(offers = emptyList())
+
+                // Sync real customer reviews for this vendor's store
+                marketplaceApi.fetchReviews(storeId = currentStoreId.ifBlank { null }).onSuccess { remoteReviews ->
+                    val mappedReviews = remoteReviews.map { rr ->
+                        Review(
+                            id = rr.id,
+                            offerId = rr.offerId,
+                            marketId = rr.storeId,
+                            authorName = rr.customerName,
+                            authorHandle = "@customer",
+                            rating = rr.rating,
+                            tags = emptyList(),
+                            text = rr.comment,
+                            qrCode = rr.qrToken,
+                            timeAgo = rr.createdAt.take(10).ifBlank { "Verified" },
+                            businessReply = rr.merchantReply,
+                            repliedAt = if (rr.merchantReply != null) "Replied" else null
+                        )
+                    }
+                    state = state.copy(reviews = mappedReviews)
+                }
+            }.onFailure { err ->
+                // Clear only when unauthorized; keep confirmed offers on transient network hiccups
+                if (err is AuthError.Unauthorized) {
+                    state = state.copy(offers = emptyList())
+                }
             }
             return
         }
 
-        // Customer App uses the public nearby discovery endpoints
-        val remoteStores = marketplaceApi.fetchPublicStores(
+        // Customer App uses the public nearby discovery endpoints with active coordinates and radius
+        val activeRadius = state.userRadiusKm.toDouble().coerceAtLeast(1.0)
+        val remoteStoresResult = marketplaceApi.fetchPublicStores(
             lat = state.userLatitude,
             lng = state.userLongitude,
-            radiusKm = 50.0
-        ).getOrNull().orEmpty()
-        val remoteOffers = marketplaceApi.fetchPublicOffers(
+            radiusKm = activeRadius
+        )
+        val remoteOffersResult = marketplaceApi.fetchPublicOffers(
             lat = state.userLatitude,
             lng = state.userLongitude,
-            radiusKm = 50.0
-        ).getOrNull().orEmpty()
+            radiusKm = activeRadius
+        )
         if (requestGen != syncGeneration) return
 
         var nextMarkets = state.markets
         var nextOffers = state.offers
 
-        if (remoteStores.isNotEmpty()) {
+        remoteStoresResult.onSuccess { remoteStores ->
             nextMarkets = remoteStores.map { rs ->
                 val cat = MarketCategory.entries.firstOrNull {
                     it.label.equals(rs.category, ignoreCase = true)
@@ -178,33 +248,8 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
             }
         }
 
-        if (remoteOffers.isNotEmpty()) {
-            nextOffers = remoteOffers.map { ro ->
-                Offer(
-                    id = ro.id,
-                    marketId = ro.storeId,
-                    template = OfferTemplate.FLASH,
-                    status = OfferStatus.LIVE,
-                    title = ro.title,
-                    description = "${ro.storeName} · ${ro.locality}, ${ro.district}",
-                    badgeLabel = ro.badgeLabel.ifBlank { "FLASH DEAL" },
-                    qrCode = ro.qrCode.ifBlank { "EZ-LIVE" },
-                    qrSlug = ro.qrCode.lowercase(),
-                    scheduleLabel = "Live now",
-                    validUntil = "Active in Django DB",
-                    rating = 0.0,
-                    reviewCount = 0,
-                    likes = 0,
-                    likedByUser = false,
-                    savedByUser = false,
-                    claimedCount = 0,
-                    scansToday = 0,
-                    photoKey = if (ro.badgeLabel.contains("BOGO", ignoreCase = true)) "offer_tea" else "offer_bakery",
-                    priceCurrent = if (ro.dealPrice.isNotBlank()) "NPR ${ro.dealPrice}" else null,
-                    stockRemaining = ro.remainingSlots,
-                    stockTotal = ro.remainingSlots.coerceAtLeast(1)
-                )
-            }
+        remoteOffersResult.onSuccess { remoteOffers ->
+            nextOffers = remoteOffers.map { ro -> mapRemoteOfferToOffer(ro) }
         }
 
         state = state.copy(markets = nextMarkets, offers = nextOffers)
@@ -260,6 +305,158 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
 
     fun getOffer(offerId: String): Offer? = state.offers.find { it.id == offerId }
 
+    suspend fun requestOtpForLogin(
+        role: UserRole = defaultRole,
+        countryCode: String,
+        phone: String
+    ): Result<OtpChallengeResponse> {
+        val fullPhone = "${countryCode.trim()}${phone.filter { it.isDigit() }}"
+        val appContext = if (role == UserRole.BUSINESS) "vendor" else "customer"
+        return authRepository.requestOtp(phone = fullPhone, appContext = appContext)
+    }
+
+    suspend fun verifyOtpAndCompleteLogin(
+        role: UserRole = defaultRole,
+        challengeId: String,
+        countryCode: String,
+        phone: String,
+        otp: String,
+        displayName: String? = null
+    ): Result<OtpVerifyResponse> {
+        val fullPhone = "${countryCode.trim()}${phone.filter { it.isDigit() }}"
+        val appContext = if (role == UserRole.BUSINESS) "vendor" else "customer"
+        val res = authRepository.verifyOtpAndSaveSession(
+            challengeId = challengeId,
+            phone = fullPhone,
+            otp = otp.trim(),
+            appContext = appContext
+        )
+        res.onSuccess { auth ->
+            val trimmedName = displayName?.trim().orEmpty()
+            if (trimmedName.isNotEmpty() && role == UserRole.USER) {
+                authRepository.updateProfile(trimmedName)
+            }
+            val meUser = authRepository.getMe().getOrNull()
+            val resolvedName = trimmedName.ifEmpty {
+                meUser?.fullName?.ifBlank { null }
+                    ?: auth.user.fullName.ifBlank { null }
+                    ?: auth.phone
+            }
+            val resolvedUserId = meUser?.id?.ifBlank { null } ?: auth.userId
+            val resolvedCustomerId = meUser?.customerId ?: auth.customerId
+            val resolvedVendorId = meUser?.vendorId ?: auth.vendorId
+            val resolvedStoreId = meUser?.storeId ?: auth.storeId
+            val resolvedVendorStatus = meUser?.vendorStatus ?: auth.vendorStatus
+
+            val updatedUser = state.user.copy(
+                id = resolvedUserId,
+                customerId = resolvedCustomerId,
+                vendorId = resolvedVendorId,
+                storeId = resolvedStoreId,
+                vendorStatus = resolvedVendorStatus,
+                countryCode = countryCode,
+                phone = phone.trim(),
+                name = resolvedName,
+                handle = "@" + resolvedName.lowercase().replace(Regex("[^a-z0-9]"), "").take(12).ifEmpty { "ezeyway" },
+                verified = true
+            )
+            apiSession = ApiAuthSession(
+                role = role,
+                authEndpoint = EzeywayApiConfig.OTP_VERIFY_ENDPOINT,
+                userId = resolvedUserId,
+                customerId = resolvedCustomerId,
+                vendorId = resolvedVendorId,
+                storeId = resolvedStoreId,
+                vendorStatus = resolvedVendorStatus
+            )
+            val hasVendor = !resolvedVendorId.isNullOrBlank()
+            state = state.copy(
+                isAuthenticated = true,
+                role = role,
+                hasBusinessProfile = hasVendor,
+                user = updatedUser,
+                vendorStore = state.vendorStore.copy(id = resolvedStoreId.orEmpty()),
+                activeScreen = if (role == UserRole.BUSINESS) ScreenId.BIZ_INSIGHTS else ScreenId.USER_FEED,
+                screenHistory = emptyList()
+            )
+            if (role == UserRole.BUSINESS && !hasVendor && trimmedName.isNotEmpty()) {
+                submitVendorOnboarding(
+                    businessName = trimmedName,
+                    category = state.businessSettings.category,
+                    district = state.user.district,
+                    locality = state.vendorStore.locality,
+                    phone = fullPhone
+                )
+            }
+            syncWithBackend()
+            showToast(if (role == UserRole.BUSINESS) "Signed in to Ezeyway Vendor" else "Signed in to Ezeyway")
+        }
+        return res
+    }
+
+    suspend fun submitVendorOnboarding(
+        businessName: String,
+        category: MarketCategory,
+        district: String,
+        locality: String,
+        phone: String
+    ): Result<VendorAccessPayload> {
+        val res = authRepository.requestVendorAccess(
+            businessName = businessName.trim(),
+            category = category.label,
+            locality = locality.trim(),
+            district = district.trim(),
+            phoneContact = phone.trim()
+        )
+        res.onSuccess { payload ->
+            val updatedUser = state.user.copy(
+                vendorId = payload.vendorId,
+                storeId = payload.storeId,
+                vendorStatus = payload.vendorStatus
+            )
+            apiSession = apiSession?.copy(
+                vendorId = payload.vendorId,
+                storeId = payload.storeId,
+                vendorStatus = payload.vendorStatus
+            )
+            val updatedStore = state.vendorStore.copy(
+                id = payload.storeId.orEmpty(),
+                storeName = businessName.trim(),
+                category = category.label,
+                phoneNumber = phone.trim(),
+                district = district.trim(),
+                locality = locality.trim(),
+                isOpen = true
+            )
+            applySyncedVendorStore(updatedStore, categoryOverride = category)
+            LocalVendorStoreSync.saveVendorStore(updatedStore)
+            state = state.copy(
+                hasBusinessProfile = !payload.vendorId.isNullOrBlank(),
+                user = updatedUser,
+                offers = emptyList(),
+                activeScreen = ScreenId.BIZ_INSIGHTS
+            )
+            showToast(payload.detail)
+        }
+        return res
+    }
+
+    suspend fun refreshAuthenticatedProfile() {
+        val me = authRepository.getMe().getOrNull() ?: return
+        state = state.copy(
+            hasBusinessProfile = !me.vendorId.isNullOrBlank(),
+            user = state.user.copy(
+                id = me.id,
+                customerId = me.customerId,
+                vendorId = me.vendorId,
+                storeId = me.storeId,
+                vendorStatus = me.vendorStatus,
+                name = me.fullName.ifBlank { state.user.name }
+            ),
+            vendorStore = state.vendorStore.copy(id = me.storeId.orEmpty())
+        )
+    }
+
     fun signIn(role: UserRole = defaultRole, countryCode: String, phone: String, mpin: String, displayName: String?) {
         val trimmedName = displayName?.trim().orEmpty()
         val updatedUser = state.user.copy(
@@ -293,10 +490,37 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         SecureTokenStorage.clearTokens()
         businessOnboardingOpen = false
         apiSession = null
+        val blankStore = VendorStore(
+            id = "",
+            storeName = "",
+            category = MarketCategory.FOOD_BAKERY.label,
+            shortDescription = "",
+            phoneNumber = "",
+            locality = "",
+            district = "Kathmandu",
+            landmark = "",
+            isOpen = false,
+            isProfileComplete = false
+        )
+        LocalVendorStoreSync.saveVendorStore(blankStore)
         state = state.copy(
             isAuthenticated = false,
             webViewMode = false,
             role = defaultRole,
+            hasBusinessProfile = false,
+            user = state.user.copy(
+                id = "",
+                customerId = null,
+                vendorId = null,
+                storeId = null,
+                vendorStatus = null
+            ),
+            vendorStore = blankStore,
+            businessSettings = state.businessSettings.copy(
+                businessName = "",
+                logoCode = "EZ",
+                storeOpen = false
+            ),
             activeScreen = ScreenId.LOGIN,
             screenHistory = emptyList(),
             offers = if (defaultRole == UserRole.BUSINESS) emptyList() else state.offers
@@ -562,6 +786,75 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         showToast(if (nextStamps >= current.goal) "Reward unlocked: ${current.rewardTitle}!" else "Stamp added ($nextStamps/${current.goal})")
     }
 
+    suspend fun submitReviewToBackend(offerId: String, rating: Int, tags: List<String>, text: String): Result<Review> {
+        val offer = getOffer(offerId)
+        val vouchersRes = marketplaceApi.fetchMyVouchers()
+        val vouchers = vouchersRes.getOrElse { err ->
+            showToast(err.message ?: "Unable to verify your voucher.")
+            return Result.failure(err)
+        }
+        val redeemedVoucher = vouchers.firstOrNull { it.offerId == offerId && it.status == "REDEEMED" }
+            ?: vouchers.firstOrNull { it.status == "REDEEMED" }
+            ?: run {
+                showToast("Scan & verify your QR voucher in-store first.")
+                return Result.failure(
+                    IllegalStateException("Scan & verify your QR voucher in-store first before submitting a review.")
+                )
+            }
+
+        val combinedComment = buildString {
+            if (text.isNotBlank()) append(text.trim())
+            if (tags.isNotEmpty()) {
+                if (isNotEmpty()) append(" · ")
+                append(tags.joinToString(", "))
+            }
+            if (isEmpty()) append("Verified QR pickup.")
+        }
+
+        val res = marketplaceApi.submitReview(redeemedVoucher.id, rating, combinedComment)
+        return res.map { rr ->
+            val created = Review(
+                id = rr.id,
+                offerId = rr.offerId.ifBlank { offerId },
+                marketId = rr.storeId.ifBlank { offer?.marketId.orEmpty() },
+                authorName = rr.customerName,
+                authorHandle = state.user.handle,
+                rating = rr.rating,
+                tags = tags,
+                text = rr.comment,
+                qrCode = rr.qrToken.ifBlank { offer?.qrCode.orEmpty() },
+                timeAgo = "Just now",
+                createdByCurrentUser = true
+            )
+            state = state.copy(
+                reviews = listOf(created) + state.reviews.filterNot { it.id == created.id },
+                offers = state.offers.map { item ->
+                    if (item.id == offerId) item.copy(reviewCount = item.reviewCount + 1) else item
+                },
+                activeScreen = ScreenId.USER_FEED
+            )
+            showToast("Verified QR review saved!")
+            created
+        }.onFailure { err ->
+            showToast(err.message ?: "Unable to submit review.")
+        }
+    }
+
+    suspend fun replyToReviewInBackend(reviewId: String, reply: String) {
+        val clean = reply.trim()
+        if (clean.isEmpty()) return
+        marketplaceApi.replyToReview(reviewId, clean).onSuccess { rr ->
+            state = state.copy(
+                reviews = state.reviews.map { r ->
+                    if (r.id == reviewId) r.copy(businessReply = rr.merchantReply ?: clean, repliedAt = "Just now") else r
+                }
+            )
+            showToast("Reply posted")
+        }.onFailure { err ->
+            showToast(err.message ?: "Failed to post reply.")
+        }
+    }
+
     fun submitReview(offerId: String, rating: Int, tags: List<String>, text: String) {
         val offer = getOffer(offerId) ?: return
         val newReview = Review(
@@ -596,6 +889,63 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
             }
         )
         showToast("Offer status updated")
+    }
+
+    suspend fun publishOfferToBackend(
+        template: OfferTemplate,
+        title: String,
+        badgeLabel: String,
+        description: String,
+        durationHours: Int = 4,
+        imageUrl: String? = null,
+        localImagePath: String? = null,
+        photoKey: String = "offer_bakery",
+        stockLimit: Int = 25,
+        priceOriginal: String = "500",
+        priceCurrent: String = "350"
+    ): Result<Offer> {
+        var resolvedImageUrl = imageUrl?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+        val pickedLocal = localImagePath?.trim()?.takeIf { it.isNotEmpty() }
+        if (pickedLocal != null) {
+            val uploaded = marketplaceApi.uploadImage(pickedLocal)
+            if (uploaded.isSuccess) {
+                resolvedImageUrl = uploaded.getOrNull()
+            } else {
+                val errMsg = uploaded.exceptionOrNull()?.message ?: "Image upload failed"
+                showToast(errMsg)
+                return Result.failure(uploaded.exceptionOrNull() ?: IllegalStateException(errMsg))
+            }
+        }
+        val codeNum = kotlin.random.Random.nextInt(1000, 99999)
+        val qrCode = "QR #EZ-$codeNum"
+        val result = marketplaceApi.createVendorOffer(
+            title = title.trim(),
+            description = description.trim(),
+            badgeLabel = badgeLabel.trim().ifEmpty { template.label },
+            qrCode = qrCode,
+            originalPrice = priceOriginal,
+            dealPrice = priceCurrent,
+            totalSlots = stockLimit.coerceAtLeast(1),
+            expiresAtIso = futureIsoTimestamp(durationHours),
+            imageUrl = resolvedImageUrl,
+            storeId = state.vendorStore.id.ifBlank { state.user.storeId }
+        )
+        return result.map { ro ->
+            val mapped = mapRemoteOfferToOffer(
+                ro = ro,
+                fallbackPhotoKey = photoKey,
+                localImageOverride = resolvedImageUrl ?: pickedLocal
+            )
+            state = state.copy(
+                offers = listOf(mapped) + state.offers.filterNot { it.id == mapped.id },
+                selectedOfferId = mapped.id,
+                activeScreen = ScreenId.BIZ_OFFERS
+            )
+            showToast("Published \"${mapped.title}\" with ${mapped.qrCode}")
+            mapped
+        }.onFailure { err ->
+            showToast("Failed to publish offer: ${err.message ?: "API error"}")
+        }
     }
 
     fun publishOffer(

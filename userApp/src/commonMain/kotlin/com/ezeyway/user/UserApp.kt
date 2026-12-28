@@ -62,6 +62,10 @@ fun UserApp() {
         }
     }
 
+    LaunchedEffect(state.userLatitude, state.userLongitude, state.userRadiusKm) {
+        store.syncWithBackend()
+    }
+
     EzeywayTheme(darkMode = state.darkMode) {
         Box(modifier = Modifier.fillMaxSize()) {
             when {

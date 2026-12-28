@@ -4,6 +4,13 @@ from .models import AppMembership, OTPChallenge, User, VendorProfile
 from .phone import normalize_nepal_phone
 
 
+def _validate_app_context(value: str) -> str:
+    normalized = (value or "customer").strip().lower()
+    if normalized not in ("customer", "vendor"):
+        raise serializers.ValidationError("app_context must be 'customer' or 'vendor'.")
+    return normalized
+
+
 class OTPRequestSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=24)
     purpose = serializers.ChoiceField(
@@ -11,6 +18,7 @@ class OTPRequestSerializer(serializers.Serializer):
         default=OTPChallenge.Purpose.AUTH,
         required=False,
     )
+    app_context = serializers.CharField(max_length=16, required=False, allow_blank=True, default="customer")
     device_id = serializers.CharField(max_length=128, required=False, allow_blank=True, default="")
 
     def validate_phone(self, value: str) -> str:
@@ -18,12 +26,16 @@ class OTPRequestSerializer(serializers.Serializer):
             return normalize_nepal_phone(value)
         except ValueError as exc:
             raise serializers.ValidationError(str(exc)) from exc
+
+    def validate_app_context(self, value: str) -> str:
+        return _validate_app_context(value)
 
 
 class OTPVerifySerializer(serializers.Serializer):
-    challenge_id = serializers.UUIDField()
+    challenge_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     phone = serializers.CharField(max_length=24)
     otp = serializers.RegexField(regex=r"^\d{6}$", error_messages={"invalid": "Enter a 6-digit verification code."})
+    app_context = serializers.CharField(max_length=16, required=False, allow_blank=True, default="customer")
     device_id = serializers.CharField(max_length=128, required=False, allow_blank=True, default="")
 
     def validate_phone(self, value: str) -> str:
@@ -31,6 +43,9 @@ class OTPVerifySerializer(serializers.Serializer):
             return normalize_nepal_phone(value)
         except ValueError as exc:
             raise serializers.ValidationError(str(exc)) from exc
+
+    def validate_app_context(self, value: str) -> str:
+        return _validate_app_context(value)
 
 
 class TokenRefreshInputSerializer(serializers.Serializer):

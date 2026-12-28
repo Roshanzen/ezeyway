@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.model.ScreenId
+import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.theme.VendorColors
@@ -343,8 +344,9 @@ fun UserProfileScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Image(
-                                painter = ezeywayPhotoPainter(offer.photoKey),
+                            StorePhotoImage(
+                                imageRef = offer.imageUrl,
+                                fallbackKey = offer.photoKey,
                                 contentDescription = offer.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier

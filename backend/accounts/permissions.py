@@ -20,21 +20,28 @@ class IsCustomerMember(BasePermission):
 class IsApprovedVendor(BasePermission):
     """Allows access only to authenticated users with ACTIVE VENDOR membership and APPROVED VendorProfile."""
 
+    message = "Approved merchant store access is required to perform this action."
+
     def has_permission(self, request, view) -> bool:
         user = request.user
         if not user or not user.is_authenticated or not user.is_active:
             return False
-        has_membership = AppMembership.objects.filter(
+        vp = VendorProfile.objects.filter(user=user).first()
+        if vp is None:
+            self.message = "Merchant store profile required. Please register your store first."
+            return False
+        if vp.approval_status != VendorProfile.ApprovalStatus.APPROVED:
+            self.message = f"Your merchant store ({vp.business_name}) is {vp.approval_status}. Only approved stores can publish offers."
+            return False
+        blocked_membership = AppMembership.objects.filter(
             user=user,
             app_code=AppMembership.AppCode.VENDOR,
-            status=AppMembership.Status.ACTIVE,
+            status__in=[AppMembership.Status.SUSPENDED, AppMembership.Status.REVOKED],
         ).exists()
-        if not has_membership:
+        if blocked_membership:
+            self.message = "Your vendor membership is suspended."
             return False
-        return VendorProfile.objects.filter(
-            user=user,
-            approval_status=VendorProfile.ApprovalStatus.APPROVED,
-        ).exists()
+        return True
 
 
 class IsVendorOwner(BasePermission):

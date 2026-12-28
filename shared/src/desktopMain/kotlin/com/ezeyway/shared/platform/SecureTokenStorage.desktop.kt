@@ -11,27 +11,38 @@ import java.net.SocketTimeoutException
 import java.net.URL
 
 actual object SecureTokenStorage {
-    private val tokenFile: File by lazy {
+    private var activeScope: String = "default"
+
+    actual fun configureScope(scope: String) {
+        val sanitized = scope.trim().lowercase().replace(Regex("[^a-z0-9_-]"), "_")
+        activeScope = sanitized.ifBlank { "default" }
+    }
+
+    private fun tokenFile(): File {
         val dir = File(System.getProperty("user.home"), ".ezeyway")
         if (!dir.exists()) dir.mkdirs()
-        File(dir, "auth_tokens.dat")
+        return File(dir, "auth_tokens_${activeScope}.dat")
     }
 
     actual fun saveTokens(tokens: AuthTokens) {
         runCatching {
-            tokenFile.writeText("${tokens.accessToken}\n${tokens.refreshToken}")
+            tokenFile().writeText("${tokens.accessToken}\n${tokens.refreshToken}")
         }
     }
 
     actual fun loadTokens(): AuthTokens? = runCatching {
-        if (!tokenFile.exists()) return@runCatching null
-        val lines = tokenFile.readLines()
+        val file = tokenFile()
+        if (!file.exists()) return@runCatching null
+        val lines = file.readLines()
         if (lines.size < 2 || lines[0].isBlank() || lines[1].isBlank()) null
         else AuthTokens(lines[0], lines[1])
     }.getOrNull()
 
     actual fun clearTokens() {
-        runCatching { if (tokenFile.exists()) tokenFile.delete() }
+        runCatching {
+            val file = tokenFile()
+            if (file.exists()) file.delete()
+        }
     }
 }
 

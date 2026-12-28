@@ -75,6 +75,9 @@ class OfferSerializer(serializers.ModelSerializer):
     remaining_slots = serializers.IntegerField(read_only=True)
     distance_km = serializers.FloatField(read_only=True, required=False)
     distance_label = serializers.CharField(read_only=True, required=False)
+    image = serializers.ImageField(write_only=True, required=False)
+    image_url = serializers.CharField(required=False, allow_blank=True, allow_null=True, default="")
+    qr_code = serializers.CharField(max_length=32, required=False, allow_blank=True, default="", validators=[])
 
     class Meta:
         model = Offer
@@ -95,6 +98,7 @@ class OfferSerializer(serializers.ModelSerializer):
             "status",
             "starts_at",
             "expires_at",
+            "image",
             "image_url",
             "locality",
             "district",
@@ -106,6 +110,37 @@ class OfferSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("id", "store", "store_id", "claimed_count", "created_at", "updated_at")
+
+    def validate_image_url(self, value: str | None) -> str:
+        cleaned = (value or "").strip()
+        if not cleaned:
+            return ""
+        if cleaned.startswith("http://") or cleaned.startswith("https://") or cleaned.startswith("/media/"):
+            return cleaned
+        return ""
+
+    def create(self, validated_data):
+        import os
+        import uuid
+        from django.conf import settings
+        from django.core.files.storage import default_storage
+
+        image_file = validated_data.pop("image", None)
+        if image_file is not None:
+            ext = os.path.splitext(image_file.name or "")[1].lower() or ".jpg"
+            saved_rel = default_storage.save(f"offers/{uuid.uuid4().hex}{ext}", image_file)
+            rel_url = f"{settings.MEDIA_URL.rstrip('/')}/{saved_rel.lstrip('/')}"
+            request = self.context.get("request")
+            validated_data["image_url"] = request.build_absolute_uri(rel_url) if request else rel_url
+
+        raw_qr = (validated_data.get("qr_code") or "").strip()
+        if not raw_qr or Offer.objects.filter(qr_code=raw_qr).exists():
+            for _ in range(10):
+                candidate = f"QR #EZ-{uuid.uuid4().hex[:6].upper()}"
+                if not Offer.objects.filter(qr_code=candidate).exists():
+                    validated_data["qr_code"] = candidate
+                    break
+        return super().create(validated_data)
 
 
 class BoostListingSerializer(serializers.ModelSerializer):

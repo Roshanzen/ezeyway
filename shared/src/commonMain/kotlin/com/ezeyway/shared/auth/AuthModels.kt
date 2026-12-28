@@ -10,7 +10,11 @@ data class AuthUser(
     val phoneE164: String,
     val phoneVerified: Boolean,
     val fullName: String,
-    val email: String
+    val email: String,
+    val customerId: String? = null,
+    val vendorId: String? = null,
+    val storeId: String? = null,
+    val vendorStatus: String? = null
 )
 
 data class AppMembershipInfo(
@@ -30,7 +34,21 @@ data class OtpVerifyResponse(
     val tokens: AuthTokens,
     val isNewUser: Boolean,
     val user: AuthUser,
-    val apps: List<AppMembershipInfo>
+    val apps: List<AppMembershipInfo>,
+    val userId: String = user.id,
+    val phone: String = user.phoneE164,
+    val customerId: String? = user.customerId,
+    val vendorId: String? = user.vendorId,
+    val storeId: String? = user.storeId,
+    val vendorStatus: String? = user.vendorStatus
+)
+
+data class VendorAccessPayload(
+    val detail: String,
+    val userId: String,
+    val vendorId: String?,
+    val storeId: String?,
+    val vendorStatus: String?
 )
 
 sealed class AuthError(override val message: String) : Exception(message) {

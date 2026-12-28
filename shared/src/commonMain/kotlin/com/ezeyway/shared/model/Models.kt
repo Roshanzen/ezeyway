@@ -218,6 +218,11 @@ data class StaffMember(
 )
 
 data class UserProfile(
+    val id: String = "",
+    val customerId: String? = null,
+    val vendorId: String? = null,
+    val storeId: String? = null,
+    val vendorStatus: String? = null,
     val name: String,
     val handle: String,
     val district: String,

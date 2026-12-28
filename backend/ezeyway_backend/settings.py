@@ -8,7 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-insecure-change-in-production")
-DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() in ("1", "true", "yes")
+DEBUG = os.getenv("DJANGO_DEBUG", os.getenv("DEBUG", "false")).lower() in ("1", "true", "yes")
 ALLOWED_HOSTS = [
     h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()
 ]
@@ -131,6 +131,9 @@ _dev_cors = [
 ] if DEBUG else []
 CORS_ALLOWED_ORIGINS = list(dict.fromkeys([*_env_cors, *_dev_cors]))
 
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
 # DRF + SimpleJWT + OpenAPI
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -138,6 +141,9 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
+    ),
+    "DEFAULT_RENDERER_CLASSES": (
+        "rest_framework.renderers.JSONRenderer",
     ),
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
@@ -166,6 +172,7 @@ OTP_EXPIRY_SECONDS = int(os.getenv("OTP_EXPIRY_SECONDS", "300"))
 OTP_RESEND_SECONDS = int(os.getenv("OTP_RESEND_SECONDS", "60"))
 OTP_MAX_ATTEMPTS = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))
 OTP_RATE_PHONE_PER_HOUR = int(os.getenv("OTP_RATE_PHONE_PER_HOUR", "5"))
+OTP_RATE_WINDOW_SECONDS = int(os.getenv("OTP_RATE_WINDOW_SECONDS", "900"))
 OTP_RATE_IP_PER_HOUR = int(os.getenv("OTP_RATE_IP_PER_HOUR", "20"))
 OTP_RATE_DEVICE_PER_HOUR = int(os.getenv("OTP_RATE_DEVICE_PER_HOUR", "10"))
 
@@ -175,6 +182,32 @@ SMS_API_KEY = os.getenv("SMS_API_KEY", "").strip()
 SMS_SENDER_ID = os.getenv("SMS_SENDER_ID", "EZEYWAY").strip()
 SMS_TIMEOUT_SECONDS = float(os.getenv("SMS_TIMEOUT_SECONDS", "5"))
 SMS_MAX_RETRIES = int(os.getenv("SMS_MAX_RETRIES", "2"))
+
+SPARROW_SMS_API_URL = os.getenv("SPARROW_SMS_API_URL", "https://api.sparrowsms.com/v2/sms/").strip()
+SPARROW_SMS_TOKEN = os.getenv("SPARROW_SMS_TOKEN", "").strip()
+SPARROW_SMS_FROM = os.getenv("SPARROW_SMS_FROM", "34001").strip()
+SPARROW_SMS_FALLBACK_FROM = os.getenv("SPARROW_SMS_FALLBACK_FROM", "Demo").strip()
+TEST_OTP_PHONE = os.getenv("TEST_OTP_PHONE", "9855019823").strip()
+
+
+def _parse_dev_test_phones(raw_value: str) -> frozenset[str]:
+    normalized = set()
+    for item in (raw_value or "").split(","):
+        digits = "".join(ch for ch in item.strip() if ch.isdigit())
+        if digits.startswith("977") and len(digits) == 13:
+            digits = digits[3:]
+        elif digits.startswith("0") and len(digits) == 11:
+            digits = digits[1:]
+        if len(digits) == 10 and digits.startswith("9"):
+            normalized.add(digits)
+    return frozenset(normalized)
+
+
+# DEBUG-only Dev OTP Bypass (never active when DEBUG is False)
+ALLOW_DEV_OTP_BYPASS = DEBUG and (os.getenv("ALLOW_DEV_OTP_BYPASS", "False").strip().lower() == "true")
+OTP_TEST_BYPASS = DEBUG and (os.getenv("OTP_TEST_BYPASS", os.getenv("ALLOW_DEV_OTP_BYPASS", "False")).strip().lower() == "true")
+DEV_OTP_TEST_PHONES = _parse_dev_test_phones(os.getenv("DEV_OTP_TEST_PHONES", ""))
+DEV_OTP_STATIC_CODE = os.getenv("DEV_OTP_STATIC_CODE", "123456").strip()
 
 # Structured logging (never logs OTP codes, API keys, or tokens)
 LOGGING = {

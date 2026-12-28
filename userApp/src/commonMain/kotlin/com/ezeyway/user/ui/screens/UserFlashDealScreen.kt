@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.model.ScreenId
+import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
@@ -44,8 +45,9 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Image(
-                        painter = ezeywayPhotoPainter(offer.photoKey),
+                    StorePhotoImage(
+                        imageRef = offer.imageUrl,
+                        fallbackKey = offer.photoKey,
                         contentDescription = offer.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

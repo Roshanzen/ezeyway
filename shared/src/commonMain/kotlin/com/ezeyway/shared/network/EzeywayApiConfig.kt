@@ -27,6 +27,7 @@ object EzeywayApiConfig {
     val OFFERS_ENDPOINT: String get() = "$BASE_URL/offers/"
     val VENDOR_OFFERS_ENDPOINT: String get() = "$BASE_URL/offers/vendor/"
     val VENDOR_SCOPED_OFFERS_ENDPOINT: String get() = "$BASE_URL/vendor/offers/"
+    val UPLOADS_ENDPOINT: String get() = "$BASE_URL/uploads/"
     val REELS_ENDPOINT: String get() = "$BASE_URL/reels/"
     val REVERSE_GEO_ENDPOINT: String get() = "$BASE_URL/geo/reverse/"
     val VOUCHERS_MINE_ENDPOINT: String get() = "$BASE_URL/vouchers/mine/"
@@ -83,5 +84,10 @@ object EzeywayApiConfig {
 data class ApiAuthSession(
     val role: UserRole,
     val apiBaseUrl: String = EzeywayApiConfig.BASE_URL,
-    val authEndpoint: String
+    val authEndpoint: String,
+    val userId: String = "",
+    val customerId: String? = null,
+    val vendorId: String? = null,
+    val storeId: String? = null,
+    val vendorStatus: String? = null
 )

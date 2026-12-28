@@ -52,20 +52,26 @@ private fun keychainDelete(account: String) {
 }
 
 actual object SecureTokenStorage {
+    private var activeScope: String = "default"
+
+    actual fun configureScope(scope: String) {
+        activeScope = scope.trim().lowercase().ifBlank { "default" }
+    }
+
     actual fun saveTokens(tokens: AuthTokens) {
-        keychainSave("access_token", tokens.accessToken)
-        keychainSave("refresh_token", tokens.refreshToken)
+        keychainSave("${activeScope}_access_token", tokens.accessToken)
+        keychainSave("${activeScope}_refresh_token", tokens.refreshToken)
     }
 
     actual fun loadTokens(): AuthTokens? {
-        val access = keychainRead("access_token") ?: return null
-        val refresh = keychainRead("refresh_token") ?: return null
+        val access = keychainRead("${activeScope}_access_token") ?: return null
+        val refresh = keychainRead("${activeScope}_refresh_token") ?: return null
         return AuthTokens(access, refresh)
     }
 
     actual fun clearTokens() {
-        keychainDelete("access_token")
-        keychainDelete("refresh_token")
+        keychainDelete("${activeScope}_access_token")
+        keychainDelete("${activeScope}_refresh_token")
     }
 }
 

@@ -71,6 +71,10 @@ private fun decryptString(encoded: String): String? = runCatching {
 }.getOrNull()
 
 actual object SecureTokenStorage {
+    actual fun configureScope(scope: String) {
+        // Android apps already have isolated app-private SharedPreferences sandboxes.
+    }
+
     actual fun saveTokens(tokens: AuthTokens) {
         val ctx = tokenAppContext ?: return
         val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

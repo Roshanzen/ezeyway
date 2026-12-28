@@ -1,11 +1,17 @@
 import math
+import os
+import uuid
 
+from django.conf import settings
+from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.permissions import AllowAny
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -218,6 +224,46 @@ class VendorOfferDetailView(APIView):
         offer = self._get_owned(pk)
         offer.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+class ImageUploadView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+    renderer_classes = [JSONRenderer]
+
+    def post(self, request):
+        upload = request.FILES.get("image") or request.FILES.get("file")
+        if upload is None:
+            return Response(
+                {"detail": "No image file provided under 'image' or 'file' field."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ext = os.path.splitext(upload.name or "")[1].lower() or ".jpg"
+        if ext not in ALLOWED_IMAGE_EXTENSIONS:
+            return Response(
+                {"detail": "Unsupported image format. Use PNG, JPG, JPEG, or WEBP."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if upload.size > 5 * 1024 * 1024:
+            return Response(
+                {"detail": "Image file too large (max 5 MB)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        saved_rel = default_storage.save(f"offers/{uuid.uuid4().hex}{ext}", upload)
+        rel_url = f"{settings.MEDIA_URL.rstrip('/')}/{saved_rel.lstrip('/')}"
+        abs_url = request.build_absolute_uri(rel_url)
+        return Response(
+            {
+                "url": abs_url,
+                "image_url": abs_url,
+                "file_url": abs_url,
+                "path": rel_url,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class VendorBoostListCreateView(APIView):

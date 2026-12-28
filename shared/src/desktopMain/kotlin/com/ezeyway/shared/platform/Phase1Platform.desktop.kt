@@ -29,3 +29,6 @@ actual object FavouriteStoreCache {
         }
     }
 }
+
+actual fun futureIsoTimestamp(hoursFromNow: Int): String =
+    java.time.Instant.now().plusSeconds(hoursFromNow.coerceAtLeast(1) * 3600L).toString()

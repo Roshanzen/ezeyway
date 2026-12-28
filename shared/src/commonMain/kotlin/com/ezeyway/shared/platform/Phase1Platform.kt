@@ -13,3 +13,5 @@ expect object FavouriteStoreCache {
     fun loadIds(): Set<String>
     fun saveIds(ids: Set<String>)
 }
+
+expect fun futureIsoTimestamp(hoursFromNow: Int): String

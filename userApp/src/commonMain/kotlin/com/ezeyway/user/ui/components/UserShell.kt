@@ -155,7 +155,7 @@ fun UserShell(
                                     )
                                 }
 
-                                // Search Circle Button (48.dp min touch target, 40.dp visual circle)
+                                // Search Icon Button (48.dp min touch target, no circular border)
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -163,24 +163,15 @@ fun UserShell(
                                         .clickable { isSearchExpanded = true },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(pillFill)
-                                            .border(1.dp, pillBorder, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Search,
-                                            contentDescription = "Search deals",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Filled.Search,
+                                        contentDescription = "Search deals",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                 }
 
-                                // Notification Bell Circle Button (48.dp min touch target, 40.dp visual circle)
+                                // Notification Bell Icon Button (48.dp min touch target, no circular border)
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -191,27 +182,18 @@ fun UserShell(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(pillFill)
-                                            .border(1.dp, pillBorder, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Notifications,
-                                            contentDescription = "Notifications",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Outlined.Notifications,
+                                        contentDescription = "Notifications",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                     if (hasUnreadNotifications) {
                                         Box(
                                             modifier = Modifier
-                                                .size(10.dp)
+                                                .size(9.dp)
                                                 .align(Alignment.TopEnd)
-                                                .offset(x = (-4).dp, y = 4.dp)
+                                                .offset(x = (-10).dp, y = 10.dp)
                                                 .clip(CircleShape)
                                                 .background(EzeywayColors.Accent)
                                                 .border(1.5.dp, Color.White, CircleShape)

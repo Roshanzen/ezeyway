@@ -21,8 +21,12 @@ private fun escapeJson(value: String): String =
     value.replace("\\", "\\\\").replace("\"", "\\\"")
 
 class AuthApi {
-    suspend fun requestOtp(phone: String, deviceId: String = ""): Result<OtpChallengeResponse> = runCatching {
-        val body = """{"phone":"${escapeJson(phone)}","device_id":"${escapeJson(deviceId)}"}"""
+    suspend fun requestOtp(
+        phone: String,
+        appContext: String = "customer",
+        deviceId: String = ""
+    ): Result<OtpChallengeResponse> = runCatching {
+        val body = """{"phone":"${escapeJson(phone)}","app_context":"${escapeJson(appContext)}","device_id":"${escapeJson(deviceId)}"}"""
         val resp = performAuthHttpRequest("POST", EzeywayApiConfig.OTP_REQUEST_ENDPOINT, jsonBody = body)
         when (resp.statusCode) {
             in 200..299 -> OtpChallengeResponse(
@@ -34,7 +38,10 @@ class AuthApi {
             )
             429 -> throw AuthError.RateLimited(
                 message = extractJsonString(resp.body, "detail") ?: "Too many OTP requests.",
-                retryAfterSeconds = resp.retryAfterHeader?.toIntOrNull() ?: extractJsonInt(resp.body, "retry_after") ?: 60
+                retryAfterSeconds = extractJsonInt(resp.body, "retry_after_seconds")
+                    ?: resp.retryAfterHeader?.toIntOrNull()
+                    ?: extractJsonInt(resp.body, "retry_after")
+                    ?: 60
             )
             400 -> throw AuthError.ValidationError(extractJsonString(resp.body, "detail") ?: "Invalid Nepal mobile number.")
             else -> throw AuthError.ServerError(extractJsonString(resp.body, "detail") ?: "Unable to request OTP.", resp.statusCode)
@@ -45,20 +52,31 @@ class AuthApi {
         challengeId: String,
         phone: String,
         otp: String,
+        appContext: String = "customer",
         deviceId: String = ""
     ): Result<OtpVerifyResponse> = runCatching {
-        val body = """{"challenge_id":"${escapeJson(challengeId)}","phone":"${escapeJson(phone)}","otp":"${escapeJson(otp)}","device_id":"${escapeJson(deviceId)}"}"""
+        val body = """{"challenge_id":"${escapeJson(challengeId)}","phone":"${escapeJson(phone)}","otp":"${escapeJson(otp)}","app_context":"${escapeJson(appContext)}","device_id":"${escapeJson(deviceId)}"}"""
         val resp = performAuthHttpRequest("POST", EzeywayApiConfig.OTP_VERIFY_ENDPOINT, jsonBody = body)
         when (resp.statusCode) {
             in 200..299 -> {
                 val access = extractJsonString(resp.body, "access") ?: throw AuthError.ServerError("Missing access token", resp.statusCode)
                 val refresh = extractJsonString(resp.body, "refresh") ?: throw AuthError.ServerError("Missing refresh token", resp.statusCode)
+                val userId = extractJsonString(resp.body, "user_id") ?: extractJsonString(resp.body, "id").orEmpty()
+                val phoneValue = extractJsonString(resp.body, "phone") ?: extractJsonString(resp.body, "phone_e164") ?: phone
+                val customerId = extractJsonString(resp.body, "customer_id")
+                val vendorId = extractJsonString(resp.body, "vendor_id")
+                val storeId = extractJsonString(resp.body, "store_id")
+                val vendorStatus = extractJsonString(resp.body, "vendor_status")
                 val user = AuthUser(
-                    id = extractJsonString(resp.body, "id").orEmpty(),
-                    phoneE164 = extractJsonString(resp.body, "phone_e164") ?: phone,
+                    id = userId,
+                    phoneE164 = phoneValue,
                     phoneVerified = extractJsonBoolean(resp.body, "phone_verified"),
                     fullName = extractJsonString(resp.body, "full_name").orEmpty(),
-                    email = extractJsonString(resp.body, "email").orEmpty()
+                    email = extractJsonString(resp.body, "email").orEmpty(),
+                    customerId = customerId,
+                    vendorId = vendorId,
+                    storeId = storeId,
+                    vendorStatus = vendorStatus
                 )
                 val apps = Regex("\\{\\s*\"app_code\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"status\"\\s*:\\s*\"([^\"]+)\"")
                     .findAll(resp.body)
@@ -68,7 +86,13 @@ class AuthApi {
                     tokens = AuthTokens(access, refresh),
                     isNewUser = extractJsonBoolean(resp.body, "is_new_user"),
                     user = user,
-                    apps = apps
+                    apps = apps,
+                    userId = userId,
+                    phone = phoneValue,
+                    customerId = customerId,
+                    vendorId = vendorId,
+                    storeId = storeId,
+                    vendorStatus = vendorStatus
                 )
             }
             400 -> throw AuthError.InvalidOtp(
@@ -96,6 +120,26 @@ class AuthApi {
         val resp = performAuthHttpRequest("GET", EzeywayApiConfig.ME_ENDPOINT, bearerToken = accessToken)
         when (resp.statusCode) {
             in 200..299 -> AuthUser(
+                id = extractJsonString(resp.body, "user_id") ?: extractJsonString(resp.body, "id").orEmpty(),
+                phoneE164 = extractJsonString(resp.body, "phone") ?: extractJsonString(resp.body, "phone_e164").orEmpty(),
+                phoneVerified = extractJsonBoolean(resp.body, "phone_verified"),
+                fullName = extractJsonString(resp.body, "full_name").orEmpty(),
+                email = extractJsonString(resp.body, "email").orEmpty(),
+                customerId = extractJsonString(resp.body, "customer_id"),
+                vendorId = extractJsonString(resp.body, "vendor_id"),
+                storeId = extractJsonString(resp.body, "store_id"),
+                vendorStatus = extractJsonString(resp.body, "vendor_status")
+            )
+            401 -> throw AuthError.Unauthorized("Session expired.")
+            else -> throw AuthError.ServerError("Unable to load user profile.", resp.statusCode)
+        }
+    }
+
+    suspend fun updateProfile(accessToken: String, fullName: String): Result<AuthUser> = runCatching {
+        val body = """{"full_name":"${escapeJson(fullName)}"}"""
+        val resp = performAuthHttpRequest("PATCH", EzeywayApiConfig.ME_ENDPOINT, jsonBody = body, bearerToken = accessToken)
+        when (resp.statusCode) {
+            in 200..299 -> AuthUser(
                 id = extractJsonString(resp.body, "id").orEmpty(),
                 phoneE164 = extractJsonString(resp.body, "phone_e164").orEmpty(),
                 phoneVerified = extractJsonBoolean(resp.body, "phone_verified"),
@@ -103,7 +147,31 @@ class AuthApi {
                 email = extractJsonString(resp.body, "email").orEmpty()
             )
             401 -> throw AuthError.Unauthorized("Session expired.")
-            else -> throw AuthError.ServerError("Unable to load user profile.", resp.statusCode)
+            else -> throw AuthError.ServerError("Unable to update profile.", resp.statusCode)
+        }
+    }
+
+    suspend fun requestVendorAccess(
+        accessToken: String,
+        businessName: String,
+        category: String,
+        locality: String,
+        district: String,
+        phoneContact: String
+    ): Result<VendorAccessPayload> = runCatching {
+        val body = """{"business_name":"${escapeJson(businessName)}","category":"${escapeJson(category)}","locality":"${escapeJson(locality)}","district":"${escapeJson(district)}","phone_contact":"${escapeJson(phoneContact)}"}"""
+        val resp = performAuthHttpRequest("POST", EzeywayApiConfig.VENDOR_ACCESS_ENDPOINT, jsonBody = body, bearerToken = accessToken)
+        when (resp.statusCode) {
+            in 200..299 -> VendorAccessPayload(
+                detail = extractJsonString(resp.body, "detail") ?: "Vendor access request submitted.",
+                userId = extractJsonString(resp.body, "user_id").orEmpty(),
+                vendorId = extractJsonString(resp.body, "vendor_id"),
+                storeId = extractJsonString(resp.body, "store_id"),
+                vendorStatus = extractJsonString(resp.body, "vendor_status")
+            )
+            401 -> throw AuthError.Unauthorized("Session expired.")
+            400 -> throw AuthError.ValidationError(extractJsonString(resp.body, "detail") ?: "Invalid vendor details.")
+            else -> throw AuthError.ServerError(extractJsonString(resp.body, "detail") ?: "Vendor request failed.", resp.statusCode)
         }
     }
 
@@ -129,18 +197,47 @@ class AuthApi {
 class AuthRepository(private val api: AuthApi = AuthApi()) {
     fun currentTokens(): AuthTokens? = SecureTokenStorage.loadTokens()
 
-    suspend fun requestOtp(phone: String, deviceId: String = ""): Result<OtpChallengeResponse> =
-        api.requestOtp(phone, deviceId)
+    suspend fun requestOtp(phone: String, appContext: String = "customer", deviceId: String = ""): Result<OtpChallengeResponse> =
+        api.requestOtp(phone, appContext, deviceId)
 
     suspend fun verifyOtpAndSaveSession(
         challengeId: String,
         phone: String,
         otp: String,
+        appContext: String = "customer",
         deviceId: String = ""
     ): Result<OtpVerifyResponse> {
-        val res = api.verifyOtp(challengeId, phone, otp, deviceId)
+        val res = api.verifyOtp(challengeId, phone, otp, appContext, deviceId)
         res.onSuccess { SecureTokenStorage.saveTokens(it.tokens) }
         return res
+    }
+
+    suspend fun updateProfile(fullName: String): Result<AuthUser> {
+        val existing = SecureTokenStorage.loadTokens() ?: return Result.failure(AuthError.Unauthorized("Not signed in."))
+        val first = api.updateProfile(existing.accessToken, fullName)
+        if (first.isSuccess) return first
+        if (first.exceptionOrNull() is AuthError.Unauthorized) {
+            val refreshed = refreshSession().getOrElse { return Result.failure(it) }
+            return api.updateProfile(refreshed.accessToken, fullName)
+        }
+        return first
+    }
+
+    suspend fun requestVendorAccess(
+        businessName: String,
+        category: String,
+        locality: String,
+        district: String,
+        phoneContact: String
+    ): Result<VendorAccessPayload> {
+        val existing = SecureTokenStorage.loadTokens() ?: return Result.failure(AuthError.Unauthorized("Not signed in."))
+        val first = api.requestVendorAccess(existing.accessToken, businessName, category, locality, district, phoneContact)
+        if (first.isSuccess) return first
+        if (first.exceptionOrNull() is AuthError.Unauthorized) {
+            val refreshed = refreshSession().getOrElse { return Result.failure(it) }
+            return api.requestVendorAccess(refreshed.accessToken, businessName, category, locality, district, phoneContact)
+        }
+        return first
     }
 
     suspend fun refreshSession(deviceId: String = ""): Result<AuthTokens> {

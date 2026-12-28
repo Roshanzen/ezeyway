@@ -21,15 +21,19 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
+import kotlinx.coroutines.launch
 
 @Composable
 fun UserQrReviewScreen(store: EzeywayStore) {
     val state = store.state
+    val scope = rememberCoroutineScope()
     val isDark = state.darkMode
     val offer = store.getOffer(state.selectedOfferId) ?: state.offers.first()
     val market = store.getMarket(offer.marketId)
     var rating by remember { mutableStateOf(5) }
     var reviewText by remember { mutableStateOf("") }
+    var isSubmitting by remember { mutableStateOf(false) }
+    var submitError by remember { mutableStateOf<String?>(null) }
     val allTags = listOf("Fresh & Warm", "Fast Pickup", "Great Value", "Friendly Staff")
     var selectedTags by remember { mutableStateOf(setOf("Fresh & Warm")) }
 
@@ -125,13 +129,37 @@ fun UserQrReviewScreen(store: EzeywayStore) {
                 modifier = Modifier.fillMaxWidth()
             )
 
+            if (submitError != null) {
+                Text(
+                    text = submitError!!,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
             Button(
-                onClick = { store.submitReview(offer.id, rating, selectedTags.toList(), reviewText) },
+                onClick = {
+                    if (!isSubmitting) {
+                        scope.launch {
+                            isSubmitting = true
+                            submitError = null
+                            store.submitReviewToBackend(offer.id, rating, selectedTags.toList(), reviewText)
+                                .onFailure { err -> submitError = err.message ?: "Unable to submit review." }
+                            isSubmitting = false
+                        }
+                    }
+                },
+                enabled = !isSubmitting,
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text("Submit Verified QR Review", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(
+                    text = if (isSubmitting) "Submitting..." else "Submit Verified QR Review",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
             }
         }
     }

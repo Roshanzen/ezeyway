@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone as dt_timezone
+import logging
+import uuid
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -13,6 +16,8 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from stores.models import Store
+
 from .models import AppMembership, AuditLog, RefreshTokenRecord, User, VendorProfile
 from .otp_service import (
     OTPThrottleError,
@@ -20,6 +25,7 @@ from .otp_service import (
     request_otp_challenge,
     verify_and_consume_otp,
 )
+from .phone import normalize_nepal_phone_10
 from .serializers import (
     AppMembershipSerializer,
     LogoutSerializer,
@@ -60,6 +66,48 @@ def _membership_payload(user: User) -> list[dict]:
     return AppMembershipSerializer(memberships, many=True).data
 
 
+def _build_identity_payload(user: User) -> dict:
+    """
+    Build real persistent database identity fields for the authenticated user.
+    Never fabricates IDs: vendor_id and store_id remain None unless DB records exist.
+    """
+    memberships = list(AppMembership.objects.filter(user=user).order_by("app_code"))
+    customer_membership = next((m for m in memberships if m.app_code == AppMembership.AppCode.CUSTOMER), None)
+    vendor_membership = next((m for m in memberships if m.app_code == AppMembership.AppCode.VENDOR), None)
+    vendor_profile = VendorProfile.objects.filter(user=user).first()
+    store = Store.objects.filter(vendor=vendor_profile).order_by("-created_at").first() if vendor_profile else None
+
+    vendor_status = (
+        vendor_profile.approval_status
+        if vendor_profile is not None
+        else (vendor_membership.status if vendor_membership is not None else None)
+    )
+    app_membership = AppMembershipSerializer(memberships, many=True).data
+
+    return {
+        "user_id": str(user.id),
+        "phone": user.phone_e164,
+        "customer_id": str(customer_membership.id) if customer_membership else None,
+        "vendor_id": str(vendor_profile.id) if vendor_profile else None,
+        "store_id": str(store.id) if store else None,
+        "vendor_status": vendor_status,
+        "app_membership": app_membership,
+        "apps": app_membership,
+        "vendor_profile": VendorProfileSerializer(vendor_profile).data if vendor_profile else None,
+    }
+
+
+def _is_dev_otp_bypass_active(phone_10: str) -> bool:
+    if not settings.DEBUG:
+        return False
+    if getattr(settings, "OTP_TEST_BYPASS", False):
+        return True
+    return bool(
+        getattr(settings, "ALLOW_DEV_OTP_BYPASS", False)
+        and phone_10 in getattr(settings, "DEV_OTP_TEST_PHONES", frozenset())
+    )
+
+
 class OTPRequestView(APIView):
     permission_classes = [AllowAny]
 
@@ -69,9 +117,31 @@ class OTPRequestView(APIView):
         serializer.is_valid(raise_exception=True)
 
         phone_e164 = serializer.validated_data["phone"]
+        phone_10 = normalize_nepal_phone_10(phone_e164)
         purpose = serializer.validated_data["purpose"]
         device_id = serializer.validated_data["device_id"]
         ip_address = _client_ip(request)
+
+        if _is_dev_otp_bypass_active(phone_10):
+            static_code = getattr(settings, "DEV_OTP_STATIC_CODE", "123456")
+            logging.getLogger(__name__).warning(
+                "[DEV OTP BYPASS] phone=%s use OTP %s",
+                phone_10,
+                static_code,
+            )
+            return Response(
+                {
+                    "ok": True,
+                    "challenge_id": str(uuid.uuid4()),
+                    "phone": phone_e164,
+                    "expires_in": settings.OTP_EXPIRY_SECONDS,
+                    "resend_after": 0,
+                    "dev_bypass": True,
+                    "detail": f"Dev test OTP active. Enter {static_code} to sign in.",
+                    "message": f"Dev test OTP active. Enter {static_code} to sign in.",
+                },
+                status=status.HTTP_200_OK,
+            )
 
         try:
             challenge = request_otp_challenge(
@@ -86,14 +156,51 @@ class OTPRequestView(APIView):
                     "detail": str(exc),
                     "code": "rate_limited",
                     "retry_after": exc.retry_after,
+                    "retry_after_seconds": exc.retry_after,
                 },
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
                 headers={"Retry-After": str(exc.retry_after)},
             )
-        except SMSDeliveryError:
+        except SMSDeliveryError as exc:
+            if _is_dev_otp_bypass_active(phone_10):
+                static_code = getattr(settings, "DEV_OTP_STATIC_CODE", "123456")
+                logging.getLogger(__name__).warning(
+                    "[DEV OTP BYPASS] phone=%s use OTP %s",
+                    phone_10,
+                    static_code,
+                )
+                return Response(
+                    {
+                        "ok": True,
+                        "challenge_id": str(uuid.uuid4()),
+                        "phone": phone_e164,
+                        "expires_in": settings.OTP_EXPIRY_SECONDS,
+                        "resend_after": settings.OTP_RESEND_SECONDS,
+                        "dev_bypass": True,
+                        "detail": f"Dev test OTP active. Enter {static_code} to sign in.",
+                        "message": f"Dev test OTP active. Enter {static_code} to sign in.",
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            if settings.DEBUG:
+                logging.getLogger(__name__).warning(
+                    "DEV_OTP phone=%s otp=%s gateway_error=%s",
+                    phone_e164,
+                    exc.debug_otp,
+                    exc.gateway_error,
+                )
+                return Response(
+                    {
+                        "detail": "Sparrow SMS gateway rejected the request.",
+                        "code": "sms_delivery_failed",
+                        "debug_otp": exc.debug_otp,
+                        "gateway_error": exc.gateway_error or {"ok": False, "detail": str(exc)},
+                    },
+                    status=status.HTTP_502_BAD_GATEWAY,
+                )
             return Response(
                 {
-                    "detail": "Unable to send verification code right now. Please try again later.",
+                    "detail": "Unable to send verification SMS right now. Please try again shortly.",
                     "code": "sms_delivery_failed",
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -120,31 +227,40 @@ class OTPVerifyView(APIView):
         serializer = OTPVerifySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        challenge_id = str(serializer.validated_data["challenge_id"])
+        raw_challenge_id = serializer.validated_data.get("challenge_id")
+        challenge_id = str(raw_challenge_id) if raw_challenge_id else None
         phone_e164 = serializer.validated_data["phone"]
+        phone_10 = normalize_nepal_phone_10(phone_e164)
         otp_code = serializer.validated_data["otp"]
+        app_context = serializer.validated_data.get("app_context", "customer")
         device_id = serializer.validated_data["device_id"]
         ip_address = _client_ip(request)
 
-        try:
-            verify_and_consume_otp(
-                challenge_id=challenge_id,
-                phone_e164=phone_e164,
-                otp_code=otp_code,
-                ip_address=ip_address,
-                device_id=device_id,
-            )
-        except OTPVerificationError as exc:
-            return Response(
-                {"detail": str(exc), "code": exc.code},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        used_dev_bypass = _is_dev_otp_bypass_active(phone_10) and otp_code == getattr(settings, "DEV_OTP_STATIC_CODE", "123456")
+        if used_dev_bypass:
+            logging.getLogger(__name__).warning("[DEV OTP BYPASS] verified phone=%s", phone_10)
+        else:
+            try:
+                verify_and_consume_otp(
+                    challenge_id=challenge_id,
+                    phone_e164=phone_e164,
+                    otp_code=otp_code,
+                    ip_address=ip_address,
+                    device_id=device_id,
+                )
+            except OTPVerificationError as exc:
+                return Response(
+                    {"detail": str(exc), "code": exc.code},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         with transaction.atomic():
-            user, created = User.objects.get_or_create(
-                phone_e164=phone_e164,
-                defaults={"phone_verified": True},
-            )
+            user = User.objects.filter(Q(phone_e164=phone_e164) | Q(phone_e164=phone_10)).first()
+            if user is None:
+                user = User.objects.create_user(phone_e164=phone_e164, phone_verified=True)
+                created = True
+            else:
+                created = False
             if not user.phone_verified:
                 user.phone_verified = True
                 user.save(update_fields=["phone_verified"])
@@ -162,6 +278,12 @@ class OTPVerifyView(APIView):
                 app_code=AppMembership.AppCode.CUSTOMER,
                 defaults={"status": AppMembership.Status.ACTIVE},
             )
+            if app_context == "vendor":
+                AppMembership.objects.get_or_create(
+                    user=user,
+                    app_code=AppMembership.AppCode.VENDOR,
+                    defaults={"status": AppMembership.Status.PENDING},
+                )
 
             access, refresh = _issue_token_pair(user, device_id=device_id, ip_address=ip_address)
             AuditLog.objects.create(
@@ -170,7 +292,7 @@ class OTPVerifyView(APIView):
                 phone_e164=phone_e164,
                 ip_address=ip_address,
                 device_id=device_id[:128],
-                metadata={"is_new_user": created},
+                metadata={"is_new_user": created, "app_context": app_context},
             )
 
         return Response(
@@ -178,8 +300,10 @@ class OTPVerifyView(APIView):
                 "access": access,
                 "refresh": refresh,
                 "is_new_user": created,
+                "app_context": app_context,
                 "user": UserProfileSerializer(user).data,
-                "apps": _membership_payload(user),
+                "profile": UserProfileSerializer(user).data,
+                **_build_identity_payload(user),
             },
             status=status.HTTP_200_OK,
         )
@@ -273,7 +397,15 @@ class MeView(APIView):
 
     @extend_schema(responses=UserProfileSerializer)
     def get(self, request):
-        return Response(UserProfileSerializer(request.user).data, status=status.HTTP_200_OK)
+        profile_data = UserProfileSerializer(request.user).data
+        return Response(
+            {
+                **profile_data,
+                "profile": profile_data,
+                **_build_identity_payload(request.user),
+            },
+            status=status.HTTP_200_OK,
+        )
 
     @extend_schema(request=UserProfileSerializer, responses=UserProfileSerializer)
     def patch(self, request):
@@ -293,14 +425,7 @@ class MeAppsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        vendor_profile = VendorProfile.objects.filter(user=request.user).first()
-        return Response(
-            {
-                "apps": _membership_payload(request.user),
-                "vendor_profile": VendorProfileSerializer(vendor_profile).data if vendor_profile else None,
-            },
-            status=status.HTTP_200_OK,
-        )
+        return Response(_build_identity_payload(request.user), status=status.HTTP_200_OK)
 
 
 class VendorAccessRequestView(APIView):
@@ -311,6 +436,10 @@ class VendorAccessRequestView(APIView):
         serializer = VendorAccessRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+
+        qa_auto_approve = bool(settings.DEBUG and getattr(settings, "OTP_TEST_BYPASS", False))
+        initial_vp_status = VendorProfile.ApprovalStatus.APPROVED if qa_auto_approve else VendorProfile.ApprovalStatus.PENDING
+        initial_mem_status = AppMembership.Status.ACTIVE if qa_auto_approve else AppMembership.Status.PENDING
 
         with transaction.atomic():
             vendor_profile, created = VendorProfile.objects.get_or_create(
@@ -323,14 +452,31 @@ class VendorAccessRequestView(APIView):
                     "municipality": data["municipality"],
                     "district": data["district"],
                     "landmark": data["landmark"],
-                    "approval_status": VendorProfile.ApprovalStatus.PENDING,
+                    "approval_status": initial_vp_status,
+                    "approved_at": timezone.now() if qa_auto_approve else None,
+                    "is_open": qa_auto_approve,
                 },
             )
             if not created and vendor_profile.approval_status == VendorProfile.ApprovalStatus.APPROVED:
+                Store.objects.get_or_create(
+                    vendor=vendor_profile,
+                    defaults={
+                        "name": vendor_profile.business_name,
+                        "category": vendor_profile.category or "Food & Bakery",
+                        "phone_contact": vendor_profile.phone_contact or request.user.phone_e164,
+                        "locality": vendor_profile.locality or "Thamel",
+                        "municipality": vendor_profile.municipality or "Kathmandu",
+                        "district": vendor_profile.district or "Kathmandu",
+                        "latitude": 27.715400,
+                        "longitude": 85.312300,
+                        "is_open": True,
+                        "is_verified": True,
+                    },
+                )
                 return Response(
                     {
                         "detail": "Vendor access is already approved.",
-                        "vendor_profile": VendorProfileSerializer(vendor_profile).data,
+                        **_build_identity_payload(request.user),
                     },
                     status=status.HTTP_200_OK,
                 )
@@ -338,8 +484,32 @@ class VendorAccessRequestView(APIView):
             membership, _ = AppMembership.objects.get_or_create(
                 user=request.user,
                 app_code=AppMembership.AppCode.VENDOR,
-                defaults={"status": AppMembership.Status.PENDING},
+                defaults={"status": initial_mem_status},
             )
+            if qa_auto_approve:
+                if vendor_profile.approval_status != VendorProfile.ApprovalStatus.APPROVED:
+                    vendor_profile.approval_status = VendorProfile.ApprovalStatus.APPROVED
+                    vendor_profile.approved_at = timezone.now()
+                    vendor_profile.is_open = True
+                    vendor_profile.save(update_fields=["approval_status", "approved_at", "is_open"])
+                if membership.status != AppMembership.Status.ACTIVE:
+                    membership.status = AppMembership.Status.ACTIVE
+                    membership.save(update_fields=["status"])
+                Store.objects.get_or_create(
+                    vendor=vendor_profile,
+                    defaults={
+                        "name": vendor_profile.business_name,
+                        "category": vendor_profile.category or "Food & Bakery",
+                        "phone_contact": vendor_profile.phone_contact or request.user.phone_e164,
+                        "locality": vendor_profile.locality or "Thamel",
+                        "municipality": vendor_profile.municipality or "Kathmandu",
+                        "district": vendor_profile.district or "Kathmandu",
+                        "latitude": 27.715400,
+                        "longitude": 85.312300,
+                        "is_open": True,
+                        "is_verified": True,
+                    },
+                )
 
             AuditLog.objects.create(
                 actor=request.user,
@@ -353,7 +523,7 @@ class VendorAccessRequestView(APIView):
             {
                 "detail": "Vendor access request submitted and pending admin approval.",
                 "membership": AppMembershipSerializer(membership).data,
-                "vendor_profile": VendorProfileSerializer(vendor_profile).data,
+                **_build_identity_payload(request.user),
             },
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
