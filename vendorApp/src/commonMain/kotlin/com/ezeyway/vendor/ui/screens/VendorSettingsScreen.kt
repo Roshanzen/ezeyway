@@ -137,7 +137,7 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(

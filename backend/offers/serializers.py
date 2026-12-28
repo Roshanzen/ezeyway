@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Offer
+from .models import BOOST_PLAN_PRICES_NPR, BoostListing, Offer
 
 
 class PublicOfferSerializer(serializers.ModelSerializer):
@@ -22,6 +22,8 @@ class PublicOfferSerializer(serializers.ModelSerializer):
     longitude = serializers.SerializerMethodField()
     distance_km = serializers.FloatField(read_only=True, required=False)
     distance_label = serializers.CharField(read_only=True, required=False)
+    is_boosted = serializers.BooleanField(read_only=True, required=False, default=False)
+    boost_expires_at = serializers.DateTimeField(read_only=True, required=False, allow_null=True)
 
     class Meta:
         model = Offer
@@ -47,6 +49,8 @@ class PublicOfferSerializer(serializers.ModelSerializer):
             "longitude",
             "distance_km",
             "distance_label",
+            "is_boosted",
+            "boost_expires_at",
         )
         read_only_fields = fields
 
@@ -102,3 +106,32 @@ class OfferSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("id", "store", "store_id", "claimed_count", "created_at", "updated_at")
+
+
+class BoostListingSerializer(serializers.ModelSerializer):
+    offer_title = serializers.CharField(source="offer.title", read_only=True)
+    store_name = serializers.CharField(source="store.name", read_only=True)
+
+    class Meta:
+        model = BoostListing
+        fields = (
+            "id",
+            "offer",
+            "offer_title",
+            "store",
+            "store_name",
+            "duration_days",
+            "price_npr",
+            "status",
+            "payment_reference",
+            "starts_at",
+            "expires_at",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("id", "store", "price_npr", "status", "starts_at", "expires_at", "created_at", "updated_at")
+
+    def validate_duration_days(self, value: int) -> int:
+        if value not in BOOST_PLAN_PRICES_NPR:
+            raise serializers.ValidationError("Choose a valid boost duration: 1, 3, or 7 days.")
+        return value

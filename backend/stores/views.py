@@ -7,10 +7,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import AuditLog, VendorProfile
-from accounts.permissions import IsApprovedVendor
+from accounts.permissions import IsApprovedVendor, IsCustomerMember
 
 from .geo import format_distance_label, haversine_km
-from .models import Store
+from .models import FavoriteStore, Store
 from .serializers import StoreLocationUpdateSerializer, StoreSerializer
 
 
@@ -103,3 +103,29 @@ class VendorStoreLocationUpdateView(APIView):
             )
 
         return Response(StoreSerializer(store).data, status=status.HTTP_200_OK)
+
+
+class FavoriteStoreListView(APIView):
+    permission_classes = [IsCustomerMember]
+
+    @extend_schema(responses=StoreSerializer(many=True))
+    def get(self, request):
+        stores = Store.objects.filter(favorited_by__user=request.user).order_by("-favorited_by__created_at")
+        data = StoreSerializer(stores, many=True).data
+        return Response({"count": len(data), "results": data})
+
+
+class FavoriteStoreDetailView(APIView):
+    permission_classes = [IsCustomerMember]
+
+    def post(self, request, store_id):
+        store = get_object_or_404(Store, pk=store_id)
+        _, created = FavoriteStore.objects.get_or_create(user=request.user, store=store)
+        return Response(
+            {"store_id": str(store.id), "favorited": True, "created": created},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+    def delete(self, request, store_id):
+        FavoriteStore.objects.filter(user=request.user, store_id=store_id).delete()
+        return Response({"store_id": str(store_id), "favorited": False}, status=status.HTTP_200_OK)

@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
@@ -105,3 +107,71 @@ class VoucherVerifyView(APIView):
             )
 
         return Response(VoucherSerializer(voucher).data, status=status.HTTP_200_OK)
+
+
+class VendorDashboardMetricsView(APIView):
+    """
+    Real claimed-vs-visited conversion metrics scoped strictly to request.user's own stores.
+    Supports ?range=today|7d|30d. Never exposes customer PII in activity logs.
+    """
+
+    permission_classes = [IsApprovedVendor]
+
+    def get(self, request):
+        range_param = request.query_params.get("range", "today").lower()
+        now = timezone.now()
+        if range_param == "7d":
+            since = now - timedelta(days=7)
+        elif range_param == "30d":
+            since = now - timedelta(days=30)
+        else:
+            range_param = "today"
+            since = now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+        vendor_offers = Offer.objects.select_related("store").filter(store__vendor__user=request.user)
+        offers_live = vendor_offers.filter(status=Offer.Status.LIVE, expires_at__gt=now).count()
+
+        vouchers_qs = Voucher.objects.select_related("offer").filter(
+            offer__store__vendor__user=request.user,
+            claimed_at__gte=since,
+        )
+        claimed_total = vouchers_qs.count()
+        visited_total = vouchers_qs.filter(status=Voucher.Status.REDEEMED).count()
+        conversion_pct = round((visited_total / claimed_total) * 100.0, 1) if claimed_total > 0 else 0.0
+
+        breakdown = []
+        for offer in vendor_offers.order_by("-created_at"):
+            o_qs = vouchers_qs.filter(offer=offer)
+            o_claimed = o_qs.count()
+            o_visited = o_qs.filter(status=Voucher.Status.REDEEMED).count()
+            breakdown.append(
+                {
+                    "offer_id": str(offer.id),
+                    "title": offer.title,
+                    "claimed": o_claimed,
+                    "visited": o_visited,
+                    "conversion_percent": round((o_visited / o_claimed) * 100.0, 1) if o_claimed > 0 else 0.0,
+                    "remaining_quantity": offer.remaining_slots,
+                    "expires_at": offer.expires_at.isoformat(),
+                }
+            )
+
+        # Privacy-safe recent activity (no customer phone/email/name PII)
+        recent = []
+        for v in vouchers_qs.order_by("-claimed_at")[:20]:
+            if v.redeemed_at:
+                recent.append({"type": "REDEEMED", "offer_title": v.offer.title, "voucher_ref": v.qr_token[-4:], "at": v.redeemed_at.isoformat()})
+            else:
+                recent.append({"type": "CLAIMED", "offer_title": v.offer.title, "voucher_ref": v.qr_token[-4:], "at": v.claimed_at.isoformat()})
+
+        return Response(
+            {
+                "range": range_param,
+                "offers_live": offers_live,
+                "vouchers_claimed": claimed_total,
+                "customers_visited": visited_total,
+                "conversion_percent": conversion_pct,
+                "breakdown": breakdown,
+                "recent_activity": recent,
+            }
+        )

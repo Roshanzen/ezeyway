@@ -767,7 +767,7 @@ private fun OfferStoryReels(
 
         // Selectable Radius Filter Pills (1 km, 3 km, 5 km, 10 km) + Ordering Pill
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(listOf(1, 3, 5, 10), key = { "rad-$it" }) { km ->
@@ -780,16 +780,21 @@ private fun OfferStoryReels(
                         color = if (selected) EzeywayColors.BrandPurple else MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier
+                        .heightIn(min = 38.dp)
                         .clip(RoundedCornerShape(50))
                         .clickable { onSelectRadius(km) }
                 ) {
-                    Text(
-                        text = "Within $km km",
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "Within $km km",
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
                 }
             }
 
@@ -828,44 +833,49 @@ private fun OfferStoryReels(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
-                        .width(74.dp)
+                        .width(86.dp)
                         .clickable { onOpenReel(offer) }
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(66.dp)
-                            .clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(EzeywayColors.BrandPurple, EzeywayColors.Accent)))
-                            .padding(2.5.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .padding(2.dp)
+                        modifier = Modifier.size(72.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        val logoRef = market?.logoUrl
-                        if (!logoRef.isNullOrBlank()) {
-                            StorePhotoImage(
-                                imageRef = logoRef,
-                                fallbackKey = offer.photoKey,
-                                contentDescription = offer.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape)
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape)
-                                    .background(EzeywayColors.BrandPurple),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = market?.toVendorStore()?.initials() ?: "EZ",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 15.sp
+                        Box(
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(CircleShape)
+                                .background(Brush.linearGradient(listOf(EzeywayColors.BrandPurple, EzeywayColors.Accent)))
+                                .padding(2.5.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(2.dp)
+                        ) {
+                            val logoRef = market?.logoUrl
+                            if (!logoRef.isNullOrBlank()) {
+                                StorePhotoImage(
+                                    imageRef = logoRef,
+                                    fallbackKey = offer.photoKey,
+                                    contentDescription = offer.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
                                 )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                        .background(EzeywayColors.BrandPurple),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = market?.toVendorStore()?.initials() ?: "EZ",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 15.sp
+                                    )
+                                }
                             }
                         }
                         Surface(
@@ -876,10 +886,11 @@ private fun OfferStoryReels(
                             Text(
                                 text = offer.badgeLabel,
                                 color = Color.White,
-                                fontSize = 8.sp,
+                                fontSize = 9.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                     }
@@ -888,7 +899,7 @@ private fun OfferStoryReels(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

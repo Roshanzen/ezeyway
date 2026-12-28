@@ -63,8 +63,8 @@ fun UserShell(
     var showVouchersModal by remember { mutableStateOf(false) }
     var isSearchExpanded by remember { mutableStateOf(store.userSearchQuery.isNotEmpty()) }
     val searchFocusRequester = remember { FocusRequester() }
-    val headerPurple = Color(0xFF6214E8)
-    val pillFill = Color.White.copy(alpha = 0.14f)
+    val headerPurple = EzeywayColors.BrandPurple
+    val pillFill = Color.White.copy(alpha = 0.16f)
     val pillBorder = Color.White.copy(alpha = 0.30f)
 
     LaunchedEffect(isSearchExpanded) {
@@ -75,10 +75,10 @@ fun UserShell(
 
     val tabs = listOf(
         UserNavTab(ScreenId.USER_FEED, "Discover", Icons.Filled.Explore, Icons.Outlined.Explore),
-        UserNavTab(ScreenId.USER_MARKETS, "Nearby Map", Icons.Filled.Map, Icons.Outlined.Map),
+        UserNavTab(ScreenId.USER_MARKETS, "Nearby", Icons.Filled.Map, Icons.Outlined.Map),
         UserNavTab(
             ScreenId.QR_REVIEW,
-            "My Vouchers",
+            "Vouchers",
             Icons.Filled.ConfirmationNumber,
             Icons.Outlined.ConfirmationNumber,
             onClick = { showVouchersModal = true }
@@ -96,58 +96,47 @@ fun UserShell(
                     label = "UserHeaderSearchTransition"
                 ) { expanded ->
                     if (!expanded) {
-                        Row(
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Text(
-                                text = "EZEYWAY",
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 22.sp,
-                                letterSpacing = 0.5.sp,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.clickable { store.navigate(ScreenId.USER_FEED) }
-                            )
-
-                            Spacer(Modifier.weight(1f))
-
-                            // OyoPasal-style Header Location Pill ("DISCOVERING NEAR" + resolved area/ward)
+                            val isCompact = maxWidth < 380.dp
                             Row(
-                                modifier = Modifier
-                                    .widthIn(max = 186.dp)
-                                    .height(42.dp)
-                                    .clip(CircleShape)
-                                    .background(pillFill)
-                                    .border(1.dp, pillBorder, CircleShape)
-                                    .clickable { store.openLocationPicker() }
-                                    .padding(horizontal = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(if (isCompact) 6.dp else 8.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.LocationOn,
-                                    contentDescription = "Location",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
+                                Text(
+                                    text = "EZEYWAY",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = if (isCompact) 16.sp else 19.sp,
+                                    letterSpacing = 0.4.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.clickable { store.navigate(ScreenId.USER_FEED) }
                                 )
-                                Column(
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    verticalArrangement = Arrangement.Center
+
+                                // Responsive Location Pill: takes remaining width cleanly without ever overflowing
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .clip(CircleShape)
+                                        .background(pillFill)
+                                        .border(1.dp, pillBorder, CircleShape)
+                                        .clickable { store.openLocationPicker() }
+                                        .padding(horizontal = if (isCompact) 8.dp else 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Text(
-                                        text = "DISCOVERING NEAR",
-                                        color = Color.White.copy(alpha = 0.82f),
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.5.sp,
-                                        maxLines = 1,
-                                        softWrap = false
+                                    Icon(
+                                        imageVector = Icons.Filled.LocationOn,
+                                        contentDescription = "Discovery location",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = state.userAreaLabel.ifBlank { state.user.district },
@@ -155,63 +144,79 @@ fun UserShell(
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                }
-                                Icon(
-                                    imageVector = Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = "Change discovery location",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-
-                            // Search Circle Button (42.dp x 42.dp)
-                            IconButton(
-                                onClick = { isSearchExpanded = true },
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(pillFill)
-                                    .border(1.dp, pillBorder, CircleShape)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = "Search deals",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            // Notification Bell Circle Button (42.dp x 42.dp) with 10.dp #EF4444 dot & 1.5.dp white border
-                            Box {
-                                IconButton(
-                                    onClick = {
-                                        hasUnreadNotifications = false
-                                        showNotifications = true
-                                    },
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(CircleShape)
-                                        .background(pillFill)
-                                        .border(1.dp, pillBorder, CircleShape)
-                                ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Notifications,
-                                        contentDescription = "Notifications",
+                                        imageVector = Icons.Filled.KeyboardArrowDown,
+                                        contentDescription = "Change discovery location",
                                         tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
-                                if (hasUnreadNotifications) {
+
+                                // Search Circle Button (48.dp min touch target, 40.dp visual circle)
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .clickable { isSearchExpanded = true },
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(10.dp)
-                                            .align(Alignment.TopEnd)
+                                            .size(40.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFFEF4444))
-                                            .border(1.5.dp, Color.White, CircleShape)
-                                    )
+                                            .background(pillFill)
+                                            .border(1.dp, pillBorder, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Search,
+                                            contentDescription = "Search deals",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+
+                                // Notification Bell Circle Button (48.dp min touch target, 40.dp visual circle)
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            hasUnreadNotifications = false
+                                            showNotifications = true
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(pillFill)
+                                            .border(1.dp, pillBorder, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Notifications,
+                                            contentDescription = "Notifications",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    if (hasUnreadNotifications) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(10.dp)
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = (-4).dp, y = 4.dp)
+                                                .clip(CircleShape)
+                                                .background(EzeywayColors.Accent)
+                                                .border(1.5.dp, Color.White, CircleShape)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -323,6 +328,7 @@ fun UserShell(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(if (isDark) EzeywayColors.DarkCard else Color.White)
+                    .navigationBarsPadding()
             ) {
                 HorizontalDivider(
                     thickness = 1.dp,

@@ -12,9 +12,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,13 +73,13 @@ fun UserNearbyMapScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -85,7 +88,7 @@ fun UserNearbyMapScreen(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -98,6 +101,7 @@ fun UserNearbyMapScreen(
                         shape = RoundedCornerShape(50),
                         color = EzeywayColors.BrandPurple,
                         modifier = Modifier
+                            .heightIn(min = 44.dp)
                             .clip(RoundedCornerShape(50))
                             .clickable {
                                 if (!updatingGps) {
@@ -115,7 +119,7 @@ fun UserNearbyMapScreen(
                             }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -123,21 +127,23 @@ fun UserNearbyMapScreen(
                                 CircularProgressIndicator(
                                     color = Color.White,
                                     strokeWidth = 2.dp,
-                                    modifier = Modifier.size(12.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Filled.MyLocation,
                                     contentDescription = "Use My GPS",
                                     tint = Color.White,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                             Text(
-                                text = "Use My GPS",
+                                text = "GPS",
                                 color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -270,7 +276,7 @@ fun UserNearbyMapScreen(
 
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -281,13 +287,14 @@ fun UserNearbyMapScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (market.verified) {
                                     Icon(
                                         imageVector = Icons.Filled.Verified,
-                                        contentDescription = null,
+                                        contentDescription = "Verified store",
                                         tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
                                         modifier = Modifier.size(14.dp)
                                     )
@@ -300,33 +307,81 @@ fun UserNearbyMapScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = "$distEtaLabel · ★ ${market.rating}",
-                                fontSize = 11.sp,
-                                color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        IconButton(onClick = { directionsTarget = market to matchingOffer }) {
-                            Icon(
-                                imageVector = Icons.Filled.Directions,
-                                contentDescription = "Directions",
-                                tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
-                            )
-                        }
-
-                        if (matchingOffer != null) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = matchingOffer.badgeLabel,
+                                    text = "$distEtaLabel · ★ ${market.rating}",
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
                                     color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (matchingOffer != null) {
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
+                                    ) {
+                                        Text(
+                                            text = matchingOffer.badgeLabel,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        val isFav = store.isFavouriteStore(market.id)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { store.toggleFavouriteStore(market.id, market.name) },
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                    contentDescription = if (isFav) "Remove ${market.name} from favourites" else "Add ${market.name} to favourites",
+                                    tint = if (isFav) EzeywayColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            if (matchingOffer != null) {
+                                IconButton(
+                                    onClick = {
+                                        store.shareOfferOnWhatsApp(
+                                            shopName = market.name,
+                                            offerTitle = matchingOffer.title,
+                                            discountLabel = matchingOffer.badgeLabel,
+                                            expiresLabel = matchingOffer.validUntil,
+                                            area = market.locality.ifBlank { market.district }
+                                        )
+                                    },
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Share,
+                                        contentDescription = "Share ${matchingOffer.title}",
+                                        tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = { directionsTarget = market to matchingOffer },
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Directions,
+                                    contentDescription = "Get directions to ${market.name}",
+                                    tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }

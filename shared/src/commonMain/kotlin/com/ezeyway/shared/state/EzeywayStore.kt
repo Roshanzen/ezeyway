@@ -14,10 +14,13 @@ import com.ezeyway.shared.auth.AuthRepository
 import com.ezeyway.shared.network.ApiAuthSession
 import com.ezeyway.shared.network.EzeywayApiConfig
 import com.ezeyway.shared.network.MarketplaceApi
+import com.ezeyway.shared.phase1.buildWhatsAppOfferMessage
 import com.ezeyway.shared.platform.CachedUserGeo
+import com.ezeyway.shared.platform.FavouriteStoreCache
 import com.ezeyway.shared.platform.LocalUserGeoCache
 import com.ezeyway.shared.platform.LocalVendorStoreSync
 import com.ezeyway.shared.platform.SecureTokenStorage
+import com.ezeyway.shared.platform.shareOfferText
 
 class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
     var state by mutableStateOf(EzeywaySeedData.createInitialState(defaultRole))
@@ -40,6 +43,39 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
 
     var backendConnected by mutableStateOf(false)
         private set
+
+    var favouriteStoreIds by mutableStateOf<Set<String>>(FavouriteStoreCache.loadIds())
+        private set
+
+    fun isFavouriteStore(storeId: String): Boolean = favouriteStoreIds.contains(storeId)
+
+    fun toggleFavouriteStore(storeId: String, storeName: String) {
+        val next = favouriteStoreIds.toMutableSet()
+        val added = if (next.contains(storeId)) {
+            next.remove(storeId)
+            false
+        } else {
+            next.add(storeId)
+            true
+        }
+        favouriteStoreIds = next
+        FavouriteStoreCache.saveIds(next)
+        showToast(if (added) "Added $storeName to favourites" else "Removed $storeName from favourites")
+    }
+
+    fun shareOfferOnWhatsApp(
+        shopName: String,
+        offerTitle: String,
+        discountLabel: String,
+        expiresLabel: String,
+        area: String
+    ) {
+        val msg = buildWhatsAppOfferMessage(shopName, offerTitle, discountLabel, expiresLabel, area)
+        val openedSheet = shareOfferText(msg)
+        if (!openedSheet) {
+            showToast("Copied")
+        }
+    }
 
     private var syncGeneration: Long = 0L
 

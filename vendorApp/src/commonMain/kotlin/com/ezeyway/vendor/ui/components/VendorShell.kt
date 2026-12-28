@@ -80,7 +80,7 @@ fun VendorShell(
         ),
         VendorNavTab(
             id = ScreenId.BIZ_PROFILE,
-            label = "Store Settings",
+            label = "Settings",
             activeIcon = Icons.Filled.Storefront,
             inactiveIcon = Icons.Outlined.Storefront,
             badgeDotColor = if (biz.storeOpen) VendorColors.OpenDotGreen else EzeywayColors.Warning
@@ -91,44 +91,42 @@ fun VendorShell(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Surface(color = VendorColors.BrandPurple, contentColor = Color.White) {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .height(64.dp)
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
+                        .heightIn(min = 60.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Left: Bold uppercase white wordmark EZEYWAY (no VENDOR badge)
                     Text(
                         text = "EZEYWAY",
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 19.sp,
-                        letterSpacing = 1.sp,
+                        fontSize = 17.sp,
+                        letterSpacing = 0.6.sp,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .clickable { store.navigate(ScreenId.BIZ_INSIGHTS) }
+                        modifier = Modifier.clickable { store.navigate(ScreenId.BIZ_INSIGHTS) }
                     )
 
-                    // Center: Translucent pill with location pin, Kathmandu, chevron down
-                    Box(modifier = Modifier.align(Alignment.Center)) {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         Row(
                             modifier = Modifier
+                                .heightIn(min = 42.dp)
                                 .clip(CircleShape)
                                 .background(Color.White.copy(alpha = 0.16f))
                                 .clickable { districtMenuOpen = true }
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.LocationOn,
-                                contentDescription = "Location",
+                                contentDescription = "Store district",
                                 tint = Color.White,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = biz.district.ifBlank { "Kathmandu" },
@@ -136,11 +134,11 @@ fun VendorShell(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
-                                softWrap = false
+                                overflow = TextOverflow.Ellipsis
                             )
                             Icon(
                                 imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = "Select location",
+                                contentDescription = "Change store district",
                                 tint = Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -166,17 +164,22 @@ fun VendorShell(
                         }
                     }
 
-                    // Right: 38.dp circular translucent notification button with red dot on Dashboard
-                    Box(modifier = Modifier.align(Alignment.CenterEnd)) {
-                        IconButton(
-                            onClick = {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .clickable {
                                 hasUnreadNotifications = false
                                 showNotifications = true
                             },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.16f))
+                                .background(Color.White.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Notifications,
@@ -190,7 +193,7 @@ fun VendorShell(
                                 modifier = Modifier
                                     .size(9.dp)
                                     .align(Alignment.TopEnd)
-                                    .offset(x = (-2).dp, y = 2.dp)
+                                    .offset(x = (-5).dp, y = 5.dp)
                                     .clip(CircleShape)
                                     .background(VendorColors.ErrorRed)
                                     .border(1.5.dp, VendorColors.BrandPurple, CircleShape)
@@ -205,6 +208,7 @@ fun VendorShell(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(if (state.darkMode) EzeywayColors.DarkCard else VendorColors.CardWhite)
+                    .navigationBarsPadding()
             ) {
                 HorizontalDivider(
                     thickness = 1.dp,

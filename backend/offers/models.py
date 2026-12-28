@@ -47,3 +47,54 @@ class Offer(models.Model):
 
     def __str__(self) -> str:
         return f"{self.title} ({self.qr_code})"
+
+
+BOOST_PLAN_PRICES_NPR = {
+    1: 199,
+    3: 499,
+    7: 999,
+}
+
+
+class BoostListing(models.Model):
+    class Status(models.TextChoices):
+        PENDING_PAYMENT = "PENDING_PAYMENT", "Pending Payment"
+        ACTIVE = "ACTIVE", "Active"
+        EXPIRED = "EXPIRED", "Expired"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name="boosts")
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="boosts")
+    duration_days = models.PositiveSmallIntegerField()
+    price_npr = models.PositiveIntegerField()
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING_PAYMENT,
+        db_index=True,
+    )
+    payment_reference = models.CharField(max_length=128, blank=True, default="")
+    starts_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ezeyway_boost_listings"
+        indexes = [
+            models.Index(fields=["status", "expires_at"]),
+            models.Index(fields=["store", "status"]),
+        ]
+
+    @property
+    def is_currently_active(self) -> bool:
+        now = timezone.now()
+        return (
+            self.status == self.Status.ACTIVE
+            and self.expires_at is not None
+            and now < self.expires_at
+        )
+
+    def __str__(self) -> str:
+        return f"Boost {self.offer.title} ({self.duration_days}d · {self.status})"

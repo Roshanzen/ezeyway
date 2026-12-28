@@ -13,8 +13,8 @@ from accounts.permissions import IsApprovedVendor
 from stores.geo import format_distance_label, haversine_km
 from stores.models import Store
 
-from .models import Offer
-from .serializers import OfferSerializer, PublicOfferSerializer
+from .models import BOOST_PLAN_PRICES_NPR, BoostListing, Offer
+from .serializers import BoostListingSerializer, OfferSerializer, PublicOfferSerializer
 
 KATHMANDU_VALLEY_BOUNDS = {
     "min_lat": 27.60,
@@ -103,16 +103,26 @@ class PublicOfferListView(APIView):
             store__longitude__lte=lng + lng_delta,
         )
 
+        # Map active non-expired boosts so boosted offers sort first INSIDE the requested radius
+        active_boosts = {
+            b.offer_id: b.expires_at
+            for b in BoostListing.objects.filter(status=BoostListing.Status.ACTIVE, expires_at__gt=now)
+        }
+
         results = []
         for offer in candidates:
             dist = haversine_km(lat, lng, float(offer.store.latitude), float(offer.store.longitude))
             if dist <= radius_km:
+                boost_exp = active_boosts.get(offer.id)
                 row = PublicOfferSerializer(offer).data
                 row["distance_km"] = round(dist, 2)
                 row["distance_label"] = format_distance_label(dist)
+                row["is_boosted"] = boost_exp is not None
+                row["boost_expires_at"] = boost_exp.isoformat() if boost_exp else None
                 results.append(row)
 
-        results.sort(key=lambda r: r["distance_km"])
+        # Boosted listings appear first ONLY within the distance-filtered nearby results
+        results.sort(key=lambda r: (0 if r["is_boosted"] else 1, r["distance_km"]))
         bounded = results[:MAX_PUBLIC_RESULTS]
         return Response({"count": len(bounded), "radius_km": radius_km, "results": bounded})
 
@@ -208,3 +218,50 @@ class VendorOfferDetailView(APIView):
         offer = self._get_owned(pk)
         offer.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class VendorBoostListCreateView(APIView):
+    """
+    Creates boost listings in PENDING_PAYMENT state.
+    TODO(payments): Connect eSewa / Khalti payment verification webhook before auto-activating.
+    Admin/manual activation is available via Django Admin.
+    """
+
+    permission_classes = [IsApprovedVendor]
+
+    @extend_schema(responses=BoostListingSerializer(many=True))
+    def get(self, request):
+        now = timezone.now()
+        # Server-side auto-expiry check
+        BoostListing.objects.filter(
+            store__vendor__user=request.user,
+            status=BoostListing.Status.ACTIVE,
+            expires_at__lte=now,
+        ).update(status=BoostListing.Status.EXPIRED)
+        qs = (
+            BoostListing.objects.select_related("offer", "store")
+            .filter(store__vendor__user=request.user)
+            .order_by("-created_at")
+        )
+        return Response({"count": qs.count(), "plans": BOOST_PLAN_PRICES_NPR, "results": BoostListingSerializer(qs, many=True).data})
+
+    @extend_schema(request=BoostListingSerializer, responses=BoostListingSerializer)
+    def post(self, request):
+        serializer = BoostListingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        offer = serializer.validated_data["offer"]
+        duration_days = serializer.validated_data["duration_days"]
+
+        if offer.store.vendor.user_id != request.user.id:
+            raise PermissionDenied("Cannot boost another merchant's offer.")
+
+        price_npr = BOOST_PLAN_PRICES_NPR[duration_days]
+        boost = BoostListing.objects.create(
+            offer=offer,
+            store=offer.store,
+            duration_days=duration_days,
+            price_npr=price_npr,
+            status=BoostListing.Status.PENDING_PAYMENT,
+            payment_reference=serializer.validated_data.get("payment_reference", ""),
+        )
+        return Response(BoostListingSerializer(boost).data, status=status.HTTP_201_CREATED)

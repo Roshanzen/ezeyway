@@ -89,13 +89,16 @@ fun UserLoyaltyStampScreen(store: EzeywayStore) {
                 }
             }
 
-            Button(
-                onClick = { store.addStamp() },
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text("Simulate Counter QR Scan (+1 Stamp)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            val enableDebugScan = false
+            if (enableDebugScan) {
+                Button(
+                    onClick = { store.addStamp() },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) {
+                    Text("Simulate Counter QR Scan (+1 Stamp)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
             }
 
             Text("Recent Stamp Activity", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)

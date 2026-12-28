@@ -45,3 +45,22 @@ class Store(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class FavoriteStore(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="favorite_stores")
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="favorited_by")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "ezeyway_favorite_stores"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "store"], name="uniq_user_favorite_store"),
+        ]
+        indexes = [
+            models.Index(fields=["user", "created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} ♥ {self.store_id}"
