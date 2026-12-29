@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import BOOST_PLAN_PRICES_NPR, BoostListing, Offer
+from .models import BOOST_PLAN_PRICES_NPR, BoostListing, Offer, OfferComment
 
 
 class PublicOfferSerializer(serializers.ModelSerializer):
@@ -13,6 +13,8 @@ class PublicOfferSerializer(serializers.ModelSerializer):
     ends_at = serializers.DateTimeField(source="expires_at", read_only=True)
     max_claims = serializers.IntegerField(source="total_slots", read_only=True)
     remaining_slots = serializers.IntegerField(read_only=True)
+    remaining_stock = serializers.IntegerField(source="remaining_slots", read_only=True)
+    claims_count = serializers.IntegerField(source="claimed_count", read_only=True)
     store_id = serializers.UUIDField(read_only=True)
     store_name = serializers.CharField(source="store.name", read_only=True)
     store_logo = serializers.SerializerMethodField()
@@ -24,6 +26,9 @@ class PublicOfferSerializer(serializers.ModelSerializer):
     distance_label = serializers.CharField(read_only=True, required=False)
     is_boosted = serializers.BooleanField(read_only=True, required=False, default=False)
     boost_expires_at = serializers.DateTimeField(read_only=True, required=False, allow_null=True)
+    likes_count = serializers.SerializerMethodField()
+    liked_by_user = serializers.SerializerMethodField()
+    reviews_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
@@ -39,7 +44,9 @@ class PublicOfferSerializer(serializers.ModelSerializer):
             "ends_at",
             "max_claims",
             "claimed_count",
+            "claims_count",
             "remaining_slots",
+            "remaining_stock",
             "store_id",
             "store_name",
             "store_logo",
@@ -51,6 +58,9 @@ class PublicOfferSerializer(serializers.ModelSerializer):
             "distance_label",
             "is_boosted",
             "boost_expires_at",
+            "likes_count",
+            "liked_by_user",
+            "reviews_count",
         )
         read_only_fields = fields
 
@@ -63,6 +73,20 @@ class PublicOfferSerializer(serializers.ModelSerializer):
     def get_longitude(self, obj: Offer) -> float | None:
         return float(obj.store.longitude) if obj.store.longitude is not None else None
 
+    def get_likes_count(self, obj: Offer) -> int:
+        return obj.likes.count()
+
+    def get_liked_by_user(self, obj: Offer) -> bool:
+        request = self.context.get("request")
+        if not request or not getattr(request.user, "is_authenticated", False):
+            return False
+        return obj.likes.filter(user=request.user).exists()
+
+    def get_reviews_count(self, obj: Offer) -> int:
+        from reviews.models import Review
+
+        return Review.objects.filter(voucher__offer=obj).count() + obj.comments.count()
+
 
 class OfferSerializer(serializers.ModelSerializer):
     store = serializers.UUIDField(source="store_id", read_only=True)
@@ -73,11 +97,15 @@ class OfferSerializer(serializers.ModelSerializer):
     latitude = serializers.DecimalField(source="store.latitude", max_digits=9, decimal_places=6, read_only=True)
     longitude = serializers.DecimalField(source="store.longitude", max_digits=9, decimal_places=6, read_only=True)
     remaining_slots = serializers.IntegerField(read_only=True)
+    remaining_stock = serializers.IntegerField(source="remaining_slots", read_only=True)
+    claims_count = serializers.IntegerField(source="claimed_count", read_only=True)
     distance_km = serializers.FloatField(read_only=True, required=False)
     distance_label = serializers.CharField(read_only=True, required=False)
     image = serializers.ImageField(write_only=True, required=False)
     image_url = serializers.CharField(required=False, allow_blank=True, allow_null=True, default="")
     qr_code = serializers.CharField(max_length=32, required=False, allow_blank=True, default="", validators=[])
+    likes_count = serializers.SerializerMethodField()
+    reviews_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
@@ -94,7 +122,9 @@ class OfferSerializer(serializers.ModelSerializer):
             "deal_price",
             "total_slots",
             "claimed_count",
+            "claims_count",
             "remaining_slots",
+            "remaining_stock",
             "status",
             "starts_at",
             "expires_at",
@@ -106,10 +136,20 @@ class OfferSerializer(serializers.ModelSerializer):
             "longitude",
             "distance_km",
             "distance_label",
+            "likes_count",
+            "reviews_count",
             "created_at",
             "updated_at",
         )
         read_only_fields = ("id", "store", "store_id", "claimed_count", "created_at", "updated_at")
+
+    def get_likes_count(self, obj: Offer) -> int:
+        return obj.likes.count()
+
+    def get_reviews_count(self, obj: Offer) -> int:
+        from reviews.models import Review
+
+        return Review.objects.filter(voucher__offer=obj).count() + obj.comments.count()
 
     def validate_image_url(self, value: str | None) -> str:
         cleaned = (value or "").strip()
@@ -121,6 +161,7 @@ class OfferSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         import os
+        import secrets
         import uuid
         from django.conf import settings
         from django.core.files.storage import default_storage
@@ -134,9 +175,11 @@ class OfferSerializer(serializers.ModelSerializer):
             validated_data["image_url"] = request.build_absolute_uri(rel_url) if request else rel_url
 
         raw_qr = (validated_data.get("qr_code") or "").strip()
-        if not raw_qr or Offer.objects.filter(qr_code=raw_qr).exists():
-            for _ in range(10):
-                candidate = f"QR #EZ-{uuid.uuid4().hex[:6].upper()}"
+        if not raw_qr or raw_qr.startswith("QR #") or Offer.objects.filter(qr_code=raw_qr).exists():
+            alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+            for _ in range(12):
+                suffix = "".join(secrets.choice(alphabet) for _ in range(6))
+                candidate = f"EZ-{suffix}"
                 if not Offer.objects.filter(qr_code=candidate).exists():
                     validated_data["qr_code"] = candidate
                     break

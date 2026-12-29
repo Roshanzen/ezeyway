@@ -19,7 +19,7 @@ from accounts.permissions import IsApprovedVendor
 from stores.geo import format_distance_label, haversine_km
 from stores.models import Store
 
-from .models import BOOST_PLAN_PRICES_NPR, BoostListing, Offer
+from .models import BOOST_PLAN_PRICES_NPR, BoostListing, Offer, OfferComment, OfferLike
 from .serializers import BoostListingSerializer, OfferSerializer, PublicOfferSerializer
 
 KATHMANDU_VALLEY_BOUNDS = {
@@ -79,7 +79,7 @@ class PublicOfferListView(APIView):
                 )
                 .order_by("-created_at")[:MAX_PUBLIC_RESULTS]
             )
-            data = PublicOfferSerializer(valley_qs, many=True).data
+            data = PublicOfferSerializer(valley_qs, many=True, context={"request": request}).data
             return Response({"count": len(data), "radius_km": radius_km, "results": data})
 
         try:
@@ -120,7 +120,7 @@ class PublicOfferListView(APIView):
             dist = haversine_km(lat, lng, float(offer.store.latitude), float(offer.store.longitude))
             if dist <= radius_km:
                 boost_exp = active_boosts.get(offer.id)
-                row = PublicOfferSerializer(offer).data
+                row = PublicOfferSerializer(offer, context={"request": request}).data
                 row["distance_km"] = round(dist, 2)
                 row["distance_label"] = format_distance_label(dist)
                 row["is_boosted"] = boost_exp is not None
@@ -148,7 +148,75 @@ class PublicOfferDetailView(APIView):
             ),
             pk=pk,
         )
-        return Response(PublicOfferSerializer(offer).data)
+        return Response(PublicOfferSerializer(offer, context={"request": request}).data)
+
+
+class OfferLikeToggleView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        offer = get_object_or_404(Offer, pk=pk)
+        existing = OfferLike.objects.filter(offer=offer, user=request.user).first()
+        if existing is not None:
+            existing.delete()
+            liked = False
+        else:
+            OfferLike.objects.create(offer=offer, user=request.user)
+            liked = True
+        return Response(
+            {
+                "offer_id": str(offer.id),
+                "liked": liked,
+                "likes_count": offer.likes.count(),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class OfferCommentListCreateView(APIView):
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def get(self, request, pk):
+        offer = get_object_or_404(Offer, pk=pk)
+        comments = OfferComment.objects.select_related("user").filter(offer=offer).order_by("-created_at")[:50]
+        results = [
+            {
+                "id": str(c.id),
+                "offer_id": str(c.offer_id),
+                "author_name": c.user.full_name or "Customer",
+                "text": c.text,
+                "rating": c.rating,
+                "created_at": c.created_at.isoformat(),
+            }
+            for c in comments
+        ]
+        return Response({"count": len(results), "results": results}, status=status.HTTP_200_OK)
+
+    def post(self, request, pk):
+        offer = get_object_or_404(Offer, pk=pk)
+        text = str(request.data.get("text") or "").strip()
+        if not text:
+            return Response({"detail": "Comment text cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            rating = int(request.data.get("rating", 5))
+        except (TypeError, ValueError):
+            rating = 5
+        rating = max(1, min(5, rating))
+        comment = OfferComment.objects.create(offer=offer, user=request.user, text=text, rating=rating)
+        return Response(
+            {
+                "id": str(comment.id),
+                "offer_id": str(comment.offer_id),
+                "author_name": request.user.full_name or "Customer",
+                "text": comment.text,
+                "rating": comment.rating,
+                "created_at": comment.created_at.isoformat(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class VendorOfferListCreateView(APIView):

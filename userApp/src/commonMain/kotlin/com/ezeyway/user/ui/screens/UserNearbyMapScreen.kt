@@ -85,15 +85,17 @@ fun UserNearbyMapScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Nearby Map · ${state.userAreaLabel}",
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
+                            lineHeight = 22.sp,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${openLiveStores.size} open stores within ${state.userRadiusKm} km",
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
+                            lineHeight = 15.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -246,7 +248,7 @@ fun UserNearbyMapScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val logoRef = market.logoUrl ?: market.coverImageUrl
+                        val logoRef = market.logoUrl ?: market.coverImageUrl ?: matchingOffer?.imageUrl
                         if (!logoRef.isNullOrBlank()) {
                             StorePhotoImage(
                                 imageRef = logoRef,
@@ -284,8 +286,9 @@ fun UserNearbyMapScreen(
                             ) {
                                 Text(
                                     text = market.name,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -302,7 +305,8 @@ fun UserNearbyMapScreen(
                             }
                             Text(
                                 text = "${market.category.label} · ${market.locality.ifBlank { market.neighborhood }}",
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -311,8 +315,13 @@ fun UserNearbyMapScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                val ratingText = if (market.reviewCount > 0 && market.rating > 0.0) {
+                                    "$distEtaLabel · ★ ${market.rating}"
+                                } else {
+                                    "$distEtaLabel · New Store"
+                                }
                                 Text(
-                                    text = "$distEtaLabel · ★ ${market.rating}",
+                                    text = ratingText,
                                     fontSize = 11.sp,
                                     color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
                                     fontWeight = FontWeight.SemiBold,

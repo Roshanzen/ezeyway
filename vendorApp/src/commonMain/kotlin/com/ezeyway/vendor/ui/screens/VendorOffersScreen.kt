@@ -55,49 +55,54 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column {
-                        Text("My Offers (${allOffers.size})", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("Pause or resume deals anytime", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            null to "All (${allOffers.size})",
+                            true to "Active (${allOffers.count { it.status == OfferStatus.LIVE }})",
+                            false to "Paused (${allOffers.count { it.status != OfferStatus.LIVE }})"
+                        ).forEach { (value, label) ->
+                            val selected = filterLiveOnly == value
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (selected) VendorColors.ChipSelectedTint else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.outlineVariant
+                                ),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { filterLiveOnly = value }
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
                     }
                     Button(
                         onClick = { showQuickComposer = true },
                         shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(containerColor = VendorColors.BrandPurple, contentColor = Color.White)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = VendorColors.BrandPurple, contentColor = Color.White),
+                        modifier = Modifier.height(34.dp)
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("New Offer", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        null to "All (${allOffers.size})",
-                        true to "Active (${allOffers.count { it.status == OfferStatus.LIVE }})",
-                        false to "Paused (${allOffers.count { it.status != OfferStatus.LIVE }})"
-                    ).forEach { (value, label) ->
-                        val selected = filterLiveOnly == value
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (selected) VendorColors.ChipSelectedTint else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.outlineVariant
-                            ),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable { filterLiveOnly = value }
-                        ) {
-                            Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                            )
-                        }
+                        Text("New", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -119,8 +124,8 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                 modifier = Modifier.size(52.dp).clip(RoundedCornerShape(10.dp))
                             )
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(offer.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${offer.qrCode} · ${offer.viewsCount} views · ${offer.claimedCount} claims", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(offer.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${offer.qrCode} · ${offer.viewsCount} views · ${offer.claimedCount} claims", fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
                                 checked = isLive,
@@ -138,7 +143,7 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                 border = BorderStroke(1.dp, VendorColors.BrandPurple),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(if (isLive) "Pause" else "Resume", color = VendorColors.BrandPurple, fontWeight = FontWeight.SemiBold)
+                                Text(if (isLive) "Pause" else "Resume", color = VendorColors.BrandPurple, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Button(
                                 onClick = { store.navigate(ScreenId.BIZ_QR_POSTER, offerId = offer.id) },
@@ -148,7 +153,7 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                             ) {
                                 Icon(Icons.Filled.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("QR Standee", fontWeight = FontWeight.Bold)
+                                Text("QR Standee", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

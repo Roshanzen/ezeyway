@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -22,8 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ezeyway.shared.network.RemoteVoucherDto
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.VendorColors
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,17 +35,27 @@ fun ScanCustomerQrSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
     val isDark = store.state.darkMode
     var verifyCode by remember { mutableStateOf("") }
     var verifyError by remember { mutableStateOf<String?>(null) }
+    var isVerifying by remember { mutableStateOf(false) }
+    var redeemedVoucher by remember { mutableStateOf<RemoteVoucherDto?>(null) }
 
     fun submitVerification() {
-        val matched = store.verifyMerchantQr(verifyCode)
-        if (matched != null) {
+        if (isVerifying) return
+        scope.launch {
+            isVerifying = true
             verifyError = null
-            onDismiss()
-        } else {
-            verifyError = "No active offer found for \"${verifyCode.trim()}\""
+            store.verifyVoucherInBackend(verifyCode)
+                .onSuccess { voucher ->
+                    redeemedVoucher = voucher
+                    verifyCode = ""
+                }
+                .onFailure { err ->
+                    verifyError = err.message ?: "Unable to verify voucher code."
+                }
+            isVerifying = false
         }
     }
 
@@ -70,7 +83,6 @@ fun ScanCustomerQrSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header: 40.dp solid #5B1EE6 circle with white QR scan icon + bold title Scan Customer QR
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -92,33 +104,32 @@ fun ScanCustomerQrSheet(
                 Text(
                     text = "Scan Customer QR",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
             Text(
-                text = "Enter or tap a customer's offer QR code to verify & redeem at counter:",
-                fontSize = 13.sp,
+                text = "Enter the customer's single-use voucher code (e.g. EZV-9K4M2P8A) to verify & redeem at counter:",
+                fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // QR Code Input (14.dp radius + trailing clickable #5B1EE6 QR scanner icon button)
             OutlinedTextField(
                 value = verifyCode,
                 onValueChange = {
                     verifyCode = it
                     verifyError = null
                 },
-                placeholder = { Text("e.g. EZ-701") },
+                placeholder = { Text("e.g. EZV-9K4M2P8A") },
                 singleLine = true,
                 isError = verifyError != null,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 trailingIcon = {
                     IconButton(onClick = { submitVerification() }) {
                         Icon(
                             imageVector = Icons.Filled.QrCodeScanner,
-                            contentDescription = "Scan QR",
+                            contentDescription = "Verify QR",
                             tint = VendorColors.BrandPurple
                         )
                     }
@@ -126,7 +137,6 @@ fun ScanCustomerQrSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Inline error row with red exclamation circle icon and #DC2626 text
             if (verifyError != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -147,46 +157,96 @@ fun ScanCustomerQrSheet(
                 }
             }
 
-            // Primary Button: Full-width solid #5B1EE6 stadium pill
+            if (redeemedVoucher != null) {
+                val rv = redeemedVoucher!!
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isDark) Color(0x3315803D) else Color(0xFFDCFCE7),
+                    border = BorderStroke(1.dp, Color(0xFF15803D).copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = "Verified",
+                            tint = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Redeemed: ${rv.qrToken}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+                            )
+                            Text(
+                                text = "${rv.offerTitle} · NPR ${rv.dealPrice.ifBlank { "Deal" }}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Customer: ${rv.customerName.ifBlank { "Verified" }} (${rv.customerPhone.ifBlank { "Phone" }})",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            rv.redeemedAt?.let { ts ->
+                                Text(
+                                    text = "Timestamp: $ts",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Button(
                 onClick = { submitVerification() },
-                shape = RoundedCornerShape(50),
+                enabled = !isVerifying,
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VendorColors.BrandPurple,
                     contentColor = Color.White
                 ),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
+                modifier = Modifier.fillMaxWidth().height(46.dp)
             ) {
-                Text("Verify & Redeem QR", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(
+                    text = if (isVerifying) "Verifying..." else "Verify & Redeem QR",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                )
             }
 
-            // Quick-Tap Active Offer List
+            // Active Offer Codes Reference
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 store.state.offers.take(3).forEach { offer ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = if (isDark) MaterialTheme.colorScheme.surfaceVariant else VendorColors.CardWhite,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                store.verifyMerchantQr(offer.qrSlug)
-                                onDismiss()
-                            }
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { verifyCode = offer.qrCode }
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.QrCode2,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(22.dp)
                             )
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Surface(
                                     shape = RoundedCornerShape(50),
                                     color = VendorColors.PurpleTint
@@ -196,13 +256,13 @@ fun ScanCustomerQrSheet(
                                         color = VendorColors.BrandPurple,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
                                 }
                                 Text(
                                     text = offer.title,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -213,7 +273,6 @@ fun ScanCustomerQrSheet(
                 }
             }
 
-            // Footer: Right-aligned Close text button (#5B1EE6)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End

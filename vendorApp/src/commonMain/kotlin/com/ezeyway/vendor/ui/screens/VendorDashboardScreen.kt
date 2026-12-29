@@ -27,6 +27,7 @@ import com.ezeyway.shared.model.OfferStatus
 import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.EzeywayStore
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
 import com.ezeyway.vendor.ui.components.QuickFlashOfferComposerDialog
@@ -94,17 +95,19 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = biz.businessName,
+                                    text = state.vendorStore.storeName.ifBlank { biz.businessName },
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 17.sp,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${biz.district} · ${biz.category.label}",
+                                    text = "${state.vendorStore.district.ifBlank { biz.district }} · ${state.vendorStore.category.ifBlank { biz.category.label }}",
                                     color = Color(0xFFB3AEC4),
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 15.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -148,8 +151,9 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Today's Snapshot",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 18.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Row(
@@ -168,25 +172,25 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { showQuickComposer = true },
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = VendorColors.BrandPurple,
                             contentColor = Color.White
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .height(46.dp)
                     ) {
                         Text(
                             text = "+ Create New Flash Offer",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
 
                     OutlinedButton(
                         onClick = onOpenScanner,
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = MaterialTheme.colorScheme.surface,
                             contentColor = VendorColors.BrandPurple
@@ -194,19 +198,19 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                         border = BorderStroke(1.5.dp, VendorColors.BrandPurple),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .height(46.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.QrCodeScanner,
                             contentDescription = null,
                             tint = VendorColors.BrandPurple,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Scan Customer QR",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = VendorColors.BrandPurple
                         )
                     }
@@ -222,20 +226,36 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 ) {
                     Text(
                         text = "Live & Paused Offers",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 18.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = "Reviews (${state.reviews.size})",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = VendorColors.BrandPurple,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { store.navigate(ScreenId.BIZ_REVIEWS) }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "View All (${state.offers.size})",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = VendorColors.BrandPurple,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { store.navigate(ScreenId.BIZ_OFFERS) }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                        )
+                        Text(
+                            text = "Reviews (${state.reviews.size})",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = VendorColors.BrandPurple,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { store.navigate(ScreenId.BIZ_REVIEWS) }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                        )
+                    }
                 }
             }
 
@@ -268,15 +288,15 @@ private fun SnapshotMetricCard(label: String, value: String, modifier: Modifier 
         ) {
             Text(
                 text = label,
-                fontSize = 11.sp,
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = value,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
+                style = EzeywayTextStyles.MetricNumber,
                 color = VendorColors.BrandPurple
             )
         }
@@ -321,15 +341,17 @@ private fun DashboardOfferRowCard(
             ) {
                 Text(
                     text = offer.title,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "${offer.qrCode} · ${offer.badgeLabel} · ${offer.claimedCount} claims",
-                    fontSize = 12.sp,
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

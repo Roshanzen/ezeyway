@@ -293,3 +293,45 @@ class VendorOfferTenantIsolationTests(TestCase):
         )
         self.assertEqual(offer_res.status_code, 201)
         self.assertEqual(offer_res.data["image_url"], upload_res.data["url"])
+
+    def test_end_to_end_offer_qr_claim_and_single_use_redeem(self):
+        # 1. Vendor publishes an offer and receives unique EZ-<6> qr_code and remaining_stock
+        client = APIClient()
+        client.force_authenticate(user=self.user_carunchy)
+        offer_res = client.post(
+            "/api/v1/vendor/offers/",
+            {
+                "title": "Flash Academic Bundle",
+                "badge_label": "30% OFF",
+                "deal_price": "350.00",
+                "total_slots": 5,
+                "expires_at": (timezone.now() + timedelta(hours=4)).isoformat(),
+            },
+            format="json",
+        )
+        self.assertEqual(offer_res.status_code, 201)
+        offer_id = offer_res.data["id"]
+        self.assertTrue(offer_res.data["qr_code"].startswith("EZ-"))
+        self.assertEqual(offer_res.data["remaining_stock"], 5)
+
+        # 2. Customer claims the offer -> remaining_stock decrements by 1 and unique EZV- voucher is created
+        customer = User.objects.create_user(phone_e164="+9779855099887", phone_verified=True, full_name="Sita Customer")
+        AppMembership.objects.create(user=customer, app_code=AppMembership.AppCode.CUSTOMER, status=AppMembership.Status.ACTIVE)
+        cust_client = APIClient()
+        cust_client.force_authenticate(user=customer)
+        claim_res = cust_client.post(f"/api/v1/offers/{offer_id}/claim/", {}, format="json")
+        self.assertEqual(claim_res.status_code, 201)
+        voucher_code = claim_res.data["qr_token"]
+        self.assertTrue(voucher_code.startswith("EZV-"))
+
+        offer_after = Offer.objects.get(id=offer_id)
+        self.assertEqual(offer_after.remaining_slots, 4)
+
+        # 3. Vendor redeems the voucher code once -> 200 REDEEMED; duplicate scan -> 400
+        redeem_res = client.post("/api/v1/offers/redeem/", {"voucher_code": voucher_code}, format="json")
+        self.assertEqual(redeem_res.status_code, 200)
+        self.assertEqual(redeem_res.data["status"], "REDEEMED")
+
+        dup_res = client.post("/api/v1/offers/redeem/", {"voucher_code": voucher_code}, format="json")
+        self.assertEqual(dup_res.status_code, 400)
+        self.assertEqual(dup_res.data["code"], "already_redeemed")

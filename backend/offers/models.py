@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -98,3 +99,41 @@ class BoostListing(models.Model):
 
     def __str__(self) -> str:
         return f"Boost {self.offer.title} ({self.duration_days}d · {self.status})"
+
+
+class OfferLike(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name="likes")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="offer_likes")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "ezeyway_offer_likes"
+        constraints = [
+            models.UniqueConstraint(fields=["offer", "user"], name="uniq_offer_like_user"),
+        ]
+        indexes = [
+            models.Index(fields=["offer", "created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} liked {self.offer.title}"
+
+
+class OfferComment(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name="comments")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="offer_comments")
+    text = models.TextField()
+    rating = models.PositiveSmallIntegerField(default=5)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "ezeyway_offer_comments"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["offer", "created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} on {self.offer.title}: {self.text[:40]}"

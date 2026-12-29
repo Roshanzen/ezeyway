@@ -43,15 +43,15 @@ data class LoginFeatureHighlight(
     val photoKey: String
 )
 
-private val IndigoDeep = Color(0xFF5B21B6)
-private val VioletPrimary = Color(0xFF6D28D9)
-private val LavenderTop = Color(0xFFF6F3FF)
-private val LavenderBottom = Color(0xFFECE7FF)
+private val IndigoDeep = EzeywayColors.PrimaryContainer
+private val VioletPrimary = EzeywayColors.BrandPurple
+private val LavenderTop = Color(0xFFFFFFFF)
+private val LavenderBottom = Color(0xFFFFFFFF)
 private val HeadingSlate = Color(0xFF111827)
 private val SubtitleGray = Color(0xFF4B5563)
 private val MutedGray = Color(0xFF6B7280)
 private val CardBorder = Color(0xFFE5E7EB)
-private val ShadowTint = Color(0x285B21B6)
+private val ShadowTint = Color(0x281877F2)
 
 @Composable
 fun EzeywayLoginScaffold(
@@ -89,7 +89,7 @@ fun EzeywayLoginScaffold(
 
     val purpleGradient = Brush.horizontalGradient(listOf(IndigoDeep, VioletPrimary))
     val screenBg = if (darkMode) {
-        Brush.verticalGradient(listOf(EzeywayColors.DarkSurface, Color(0xFF16122B)))
+        Brush.verticalGradient(listOf(EzeywayColors.DarkSurface, Color(0xFF0B192C)))
     } else {
         Brush.verticalGradient(listOf(LavenderTop, LavenderBottom))
     }
@@ -116,26 +116,28 @@ fun EzeywayLoginScaffold(
             .fillMaxSize()
             .background(screenBg)
     ) {
-        // Subtle translucent radial glow overlays
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(VioletPrimary.copy(alpha = if (darkMode) 0.16f else 0.11f), Color.Transparent),
-                    center = Offset(size.width * 0.18f, size.height * 0.12f),
-                    radius = size.maxDimension * 0.45f
-                ),
-                radius = size.maxDimension * 0.45f,
-                center = Offset(size.width * 0.18f, size.height * 0.12f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(IndigoDeep.copy(alpha = if (darkMode) 0.14f else 0.10f), Color.Transparent),
-                    center = Offset(size.width * 0.88f, size.height * 0.78f),
-                    radius = size.maxDimension * 0.42f
-                ),
-                radius = size.maxDimension * 0.42f,
-                center = Offset(size.width * 0.88f, size.height * 0.78f)
-            )
+        // Subtle translucent radial glow overlays (dark mode only; light mode stays pure white)
+        if (darkMode) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(VioletPrimary.copy(alpha = 0.16f), Color.Transparent),
+                        center = Offset(size.width * 0.18f, size.height * 0.12f),
+                        radius = size.maxDimension * 0.45f
+                    ),
+                    radius = size.maxDimension * 0.45f,
+                    center = Offset(size.width * 0.18f, size.height * 0.12f)
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(IndigoDeep.copy(alpha = 0.14f), Color.Transparent),
+                        center = Offset(size.width * 0.88f, size.height * 0.78f),
+                        radius = size.maxDimension * 0.42f
+                    ),
+                    radius = size.maxDimension * 0.42f,
+                    center = Offset(size.width * 0.88f, size.height * 0.78f)
+                )
+            }
         }
 
         Box(
@@ -153,45 +155,18 @@ fun EzeywayLoginScaffold(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 2. Top Header Bar (Standalone Brand Badge — no web or cross-app links)
+                // 2. Top Header Bar (Official EZEYWAY Title Logo — no container, no cross-app links)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Start,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .shadow(elevation = 6.dp, shape = RoundedCornerShape(50), ambientColor = ShadowTint, spotColor = ShadowTint)
-                            .clip(RoundedCornerShape(50))
-                            .background(purpleGradient)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.22f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "E",
-                                color = Color.White,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 13.sp
-                            )
-                        }
-                        Text(
-                            text = "EZEYWAY",
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 15.sp,
-                            letterSpacing = 1.sp,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                    Image(
+                        painter = ezeywayPhotoPainter("ezeyway_title_logo"),
+                        contentDescription = "EZEYWAY",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.height(58.dp)
+                    )
                 }
 
                 // 3. Horizontal Feature Highlight Carousel (3 Cards, ~3:4 ratio, 16dp corners)
@@ -227,8 +202,8 @@ fun EzeywayLoginScaffold(
                                         Brush.verticalGradient(
                                             colors = listOf(
                                                 Color.Transparent,
-                                                Color(0x662E1065),
-                                                Color(0xE61E1038)
+                                                Color(0x660A2540),
+                                                Color(0xE6081B33)
                                             )
                                         )
                                     )
@@ -250,7 +225,7 @@ fun EzeywayLoginScaffold(
                                 if (!card.subtitle.isNullOrBlank()) {
                                     Text(
                                         text = card.subtitle,
-                                        color = Color(0xFFE9D5FF),
+                                        color = Color(0xFFDBEAFE),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 2,
@@ -277,15 +252,16 @@ fun EzeywayLoginScaffold(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = heading,
-                                fontSize = 23.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 22.sp,
                                 color = titleColor
                             )
                             Text(
                                 text = subtitle,
-                                fontSize = 13.sp,
+                                fontSize = 11.5.sp,
                                 color = subtitleColor,
-                                lineHeight = 18.sp
+                                lineHeight = 15.sp
                             )
                         }
 
@@ -466,8 +442,8 @@ fun EzeywayLoginScaffold(
                                     Text(
                                         text = if (!otpSent && cooldownSeconds > 0) "Retry in ${cooldownSeconds}s" else ctaLabel,
                                         color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.5.sp
                                     )
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,

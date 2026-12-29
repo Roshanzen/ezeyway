@@ -128,12 +128,14 @@ fun QuickFlashOfferComposerDialog(
                     Text(
                         text = "Create New Flash Offer",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "1-tap publish with auto-generated QR #EZ- code",
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -153,8 +155,9 @@ fun QuickFlashOfferComposerDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Discount %",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
+                    lineHeight = 18.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Row(
@@ -180,8 +183,8 @@ fun QuickFlashOfferComposerDialog(
                         ) {
                             Text(
                                 text = d,
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 softWrap = false,
@@ -196,8 +199,9 @@ fun QuickFlashOfferComposerDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Valid Duration",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
+                    lineHeight = 18.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Row(
@@ -219,8 +223,8 @@ fun QuickFlashOfferComposerDialog(
                         ) {
                             Text(
                                 text = "${hrs}h",
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 softWrap = false,
@@ -428,8 +432,8 @@ fun QuickFlashOfferComposerDialog(
                     Text(
                         text = "Cancel",
                         color = VendorColors.BrandPurple,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp
                     )
                 }
 
@@ -477,7 +481,7 @@ fun QuickFlashOfferComposerDialog(
                     if (isPublishing) {
                         CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                     } else {
-                        Text("Publish Offer", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("Publish Offer", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
                     }
                 }
             }

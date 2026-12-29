@@ -32,10 +32,12 @@ class VoucherClaimView(APIView):
     permission_classes = [IsCustomerMember]
 
     @extend_schema(request=VoucherClaimSerializer, responses=VoucherSerializer)
-    def post(self, request):
+    def post(self, request, pk=None):
         serializer = VoucherClaimSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        offer_id = serializer.validated_data["offer_id"]
+        offer_id = pk or serializer.validated_data.get("offer_id")
+        if not offer_id:
+            return Response({"detail": "offer_id is required.", "code": "missing_offer_id"}, status=status.HTTP_400_BAD_REQUEST)
         now = timezone.now()
 
         try:
@@ -76,24 +78,25 @@ class VoucherVerifyView(APIView):
     def post(self, request):
         serializer = VoucherVerifySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        token = serializer.validated_data["qr_token"].strip().upper()
+        token = serializer.validated_data["resolved_token"]
         now = timezone.now()
 
         with transaction.atomic():
             voucher = (
                 Voucher.objects.select_for_update()
-                .select_related("offer", "offer__store", "offer__store__vendor")
+                .select_related("offer", "offer__store", "offer__store__vendor", "customer")
                 .filter(qr_token=token)
                 .first()
             )
             if not voucher:
                 return Response({"detail": "Invalid QR voucher code.", "code": "not_found"}, status=status.HTTP_404_NOT_FOUND)
             if voucher.offer.store.vendor.user_id != request.user.id:
-                return Response({"detail": "This voucher belongs to a different store.", "code": "wrong_store"}, status=status.HTTP_403_FORBIDDEN)
+                return Response({"detail": "Voucher belongs to another store.", "code": "wrong_store"}, status=status.HTTP_403_FORBIDDEN)
             if voucher.status == Voucher.Status.REDEEMED:
-                return Response({"detail": "Voucher has already been redeemed.", "code": "already_redeemed"}, status=status.HTTP_400_BAD_REQUEST)
+                ts = voucher.redeemed_at.strftime("%Y-%m-%d %H:%M") if voucher.redeemed_at else "earlier"
+                return Response({"detail": f"Voucher already redeemed at {ts}", "code": "already_redeemed"}, status=status.HTTP_400_BAD_REQUEST)
             if voucher.status != Voucher.Status.ACTIVE or now >= voucher.expires_at:
-                return Response({"detail": "Voucher has expired or is inactive.", "code": "expired"}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"detail": "Offer has expired.", "code": "expired"}, status=status.HTTP_400_BAD_REQUEST)
 
             voucher.status = Voucher.Status.REDEEMED
             voucher.redeemed_at = now

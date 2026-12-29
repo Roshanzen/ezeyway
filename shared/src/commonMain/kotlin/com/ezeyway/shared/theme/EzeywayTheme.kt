@@ -1,50 +1,122 @@
 package com.ezeyway.shared.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+object EzeywayTextStyles {
+    val BrandWordmark = TextStyle(
+        fontSize = 17.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 0.6.sp,
+        lineHeight = 20.sp
+    )
+    val PageTitle = TextStyle(
+        fontSize = 17.sp,
+        fontWeight = FontWeight.Bold,
+        lineHeight = 22.sp
+    )
+    val SectionHeading = TextStyle(
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        lineHeight = 18.sp
+    )
+    val CardTitle = TextStyle(
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        lineHeight = 18.sp
+    )
+    val CardSubtitle = TextStyle(
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.Normal,
+        lineHeight = 15.sp
+    )
+    val InputLabel = TextStyle(
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
+        lineHeight = 14.sp
+    )
+    val InputValue = TextStyle(
+        fontSize = 13.5.sp,
+        fontWeight = FontWeight.Normal,
+        lineHeight = 18.sp
+    )
+    val MetricNumber = TextStyle(
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Bold,
+        lineHeight = 24.sp,
+        fontFeatureSettings = "tnum"
+    )
+    val ChipLabel = TextStyle(
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.SemiBold,
+        lineHeight = 15.sp
+    )
+    val ButtonLabel = TextStyle(
+        fontSize = 13.5.sp,
+        fontWeight = FontWeight.SemiBold,
+        lineHeight = 17.sp
+    )
+}
+
+val EzeywayTypography = Typography(
+    headlineSmall = EzeywayTextStyles.MetricNumber,
+    titleLarge = EzeywayTextStyles.PageTitle,
+    titleMedium = EzeywayTextStyles.SectionHeading,
+    titleSmall = EzeywayTextStyles.CardTitle,
+    bodyLarge = EzeywayTextStyles.InputValue,
+    bodyMedium = EzeywayTextStyles.CardSubtitle,
+    bodySmall = EzeywayTextStyles.CardSubtitle,
+    labelLarge = EzeywayTextStyles.ButtonLabel,
+    labelMedium = EzeywayTextStyles.ChipLabel,
+    labelSmall = EzeywayTextStyles.InputLabel
+)
 
 object EzeywayColors {
-    // Customer purple brand palette (unified with VendorTokens)
-    val BrandPurple = Color(0xFF5B1EE6)
-    val PrimaryContainer = Color(0xFF7C3AED)
-    val SecondaryLight = Color(0xFF6B667A)
-    val SecondaryContainerLight = Color(0xFFEFE9FE)
-    val OnSecondaryContainerLight = Color(0xFF5B1EE6)
-    val ChipSelectedTint = Color(0xFFF5F2FF)
-    val DarkHeaderCard = Color(0xFF161426)
-    val OpenPillBg = Color(0xFF143D30)
+    // Unified Ezeyway Facebook Blue brand palette (#1877F2)
+    val BrandPurple = Color(0xFF1877F2)
+    val PrimaryContainer = Color(0xFF166FE5)
+    val SecondaryLight = Color(0xFF6B7280)
+    val SecondaryContainerLight = Color(0xFFE7F3FF)
+    val OnSecondaryContainerLight = Color(0xFF1877F2)
+    val ChipSelectedTint = Color(0xFFE7F3FF)
+    val DarkHeaderCard = Color(0xFF1E293B)
+    val OpenPillBg = Color(0x3315803D)
     val OpenDotGreen = Color(0xFF22C55E)
-    val NavDivider = Color(0xFFECE9F4)
-    val InactiveNav = Color(0xFF5F5A6E)
+    val NavDivider = Color(0xFFECEEF2)
+    val InactiveNav = Color(0xFF6B7280)
 
-    // Light canvas & card surfaces (#F7F6FA / #FFFFFF / #E5E1EE)
-    val SurfaceLight = Color(0xFFF7F6FA)
-    val SurfaceLowLight = Color(0xFFFFFFFF)
+    // Light canvas & card surfaces (#F7F8FA / #FFFFFF / #F3F4F6 / #ECEEF2)
+    val SurfaceLight = Color(0xFFF7F8FA)
+    val SurfaceLowLight = Color(0xFFF3F4F6)
     val CardLight = Color(0xFFFFFFFF)
-    val OnSurfaceLight = Color(0xFF181326)
-    val OnSurfaceVariantLight = Color(0xFF6B667A)
-    val OutlineVariantLight = Color(0xFFE5E1EE)
+    val OnSurfaceLight = Color(0xFF111827)
+    val OnSurfaceVariantLight = Color(0xFF6B7280)
+    val OutlineVariantLight = Color(0xFFECEEF2)
 
-    // Business executive slate & indigo palette
+    // Business executive slate & Facebook Blue palette
     val BizHeaderSlate = Color(0xFF0F172A)
     val BizSurfaceSlate = Color(0xFF1E293B)
-    val BizIndigo = Color(0xFF4F46E5)
-    val BizIndigoSoft = Color(0xFFE0E7FF)
+    val BizIndigo = Color(0xFF1877F2)
+    val BizIndigoSoft = Color(0xFFE7F3FF)
 
-    // Dark theme palette
-    val DarkPrimary = Color(0xFFA78BFA)
-    val DarkOnPrimary = Color(0xFF1E1B4B)
-    val DarkPrimaryContainer = Color(0xFF5B1EE6)
-    val DarkSecondaryContainer = Color(0xFF2E2252)
-    val DarkOnSecondaryContainer = Color(0xFFEFE9FE)
-    val DarkSurface = Color(0xFF0F101C)
-    val DarkCard = Color(0xFF191A2B)
+    // Dark theme palette (#0F172A / #1E293B / #334155)
+    val DarkPrimary = Color(0xFF4599FF)
+    val DarkOnPrimary = Color(0xFF0A192F)
+    val DarkPrimaryContainer = Color(0xFF1877F2)
+    val DarkSecondaryContainer = Color(0x241877F2)
+    val DarkOnSecondaryContainer = Color(0xFFE7F3FF)
+    val DarkSurface = Color(0xFF0F172A)
+    val DarkCard = Color(0xFF1E293B)
     val DarkOnSurface = Color(0xFFF8FAFC)
-    val DarkOnSurfaceVariant = Color(0xFFA09CB5)
-    val DarkOutlineVariant = Color(0xFF2F2D45)
+    val DarkOnSurfaceVariant = Color(0xFF94A3B8)
+    val DarkOutlineVariant = Color(0xFF334155)
 
     val Accent = Color(0xFFE11D48)
     val Success = Color(0xFF15803D)
@@ -94,24 +166,25 @@ fun EzeywayTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkMode) DarkColors else LightColors,
+        typography = EzeywayTypography,
         content = content
     )
 }
 
 object VendorColors {
-    val BrandPurple = Color(0xFF5B1EE6)
-    val PurpleTint = Color(0xFFEFE9FE)
-    val ChipSelectedTint = Color(0xFFF5F2FF)
-    val DarkHeaderCard = Color(0xFF161426)
-    val OpenPillBg = Color(0xFF143D30)
-    val OpenDotGreen = Color(0xFF22C55E)
-    val Canvas = Color(0xFFF7F6FA)
+    val BrandPurple get() = EzeywayColors.BrandPurple
+    val PurpleTint get() = EzeywayColors.SecondaryContainerLight
+    val ChipSelectedTint get() = EzeywayColors.ChipSelectedTint
+    val DarkHeaderCard get() = EzeywayColors.DarkHeaderCard
+    val OpenPillBg get() = EzeywayColors.OpenPillBg
+    val OpenDotGreen get() = EzeywayColors.OpenDotGreen
+    val Canvas get() = EzeywayColors.SurfaceLight
     val CardWhite = Color(0xFFFFFFFF)
-    val CardBorder = Color(0xFFE5E1EE)
-    val NavDivider = Color(0xFFECE9F4)
-    val TextPrimary = Color(0xFF181326)
-    val TextSecondary = Color(0xFF6B667A)
-    val InactiveNav = Color(0xFF5F5A6E)
+    val CardBorder get() = EzeywayColors.OutlineVariantLight
+    val NavDivider get() = EzeywayColors.NavDivider
+    val TextPrimary get() = EzeywayColors.OnSurfaceLight
+    val TextSecondary get() = EzeywayColors.OnSurfaceVariantLight
+    val InactiveNav get() = EzeywayColors.InactiveNav
     val ErrorRed = Color(0xFFDC2626)
 }
 
@@ -141,6 +214,7 @@ fun VendorTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkMode) DarkColors else VendorLightColors,
+        typography = EzeywayTypography,
         content = content
     )
 }

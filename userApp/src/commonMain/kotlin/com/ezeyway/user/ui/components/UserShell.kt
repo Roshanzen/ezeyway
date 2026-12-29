@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +42,7 @@ import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.theme.VendorColors
+import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
 
 private data class UserNavTab(
     val id: ScreenId,
@@ -54,6 +57,7 @@ fun UserShell(
     store: EzeywayStore,
     activeTab: ScreenId,
     onOpenScanner: () -> Unit,
+    customTopBar: (@Composable (onOpenSearch: () -> Unit, onOpenNotifications: () -> Unit, hasUnread: Boolean) -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     val state = store.state
@@ -63,9 +67,10 @@ fun UserShell(
     var showVouchersModal by remember { mutableStateOf(false) }
     var isSearchExpanded by remember { mutableStateOf(store.userSearchQuery.isNotEmpty()) }
     val searchFocusRequester = remember { FocusRequester() }
-    val headerPurple = EzeywayColors.BrandPurple
-    val pillFill = Color.White.copy(alpha = 0.16f)
-    val pillBorder = Color.White.copy(alpha = 0.30f)
+    val headerBg = if (isDark) EzeywayColors.DarkCard else Color.White
+    val facebookBlue = Color(0xFF1877F2)
+    val headerIconTint = if (isDark) Color.White else Color(0xFF050505)
+    val searchSurfaceBg = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFF0F2F5)
 
     LaunchedEffect(isSearchExpanded) {
         if (isSearchExpanded) {
@@ -89,18 +94,28 @@ fun UserShell(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = headerPurple, contentColor = Color.White) {
+            Surface(color = headerBg, contentColor = headerIconTint) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                 AnimatedContent(
                     targetState = isSearchExpanded,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "UserHeaderSearchTransition"
                 ) { expanded ->
-                    if (!expanded) {
+                    if (!expanded && customTopBar != null) {
+                        customTopBar(
+                            { isSearchExpanded = true },
+                            {
+                                hasUnreadNotifications = false
+                                showNotifications = true
+                            },
+                            hasUnreadNotifications
+                        )
+                    } else if (!expanded) {
                         BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .padding(horizontal = 12.dp, vertical = 2.dp)
                         ) {
                             val isCompact = maxWidth < 380.dp
                             Row(
@@ -108,57 +123,37 @@ fun UserShell(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(if (isCompact) 6.dp else 8.dp)
                             ) {
-                                Text(
-                                    text = "EZEYWAY",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = if (isCompact) 16.sp else 19.sp,
-                                    letterSpacing = 0.4.sp,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.clickable { store.navigate(ScreenId.USER_FEED) }
+                                Image(
+                                    painter = ezeywayPhotoPainter("ezeyway_title_logo"),
+                                    contentDescription = "EZEYWAY",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .height(if (isCompact) 42.dp else 46.dp)
+                                        .clickable { store.navigate(ScreenId.USER_FEED) }
                                 )
 
-                                // Responsive Location Pill: takes remaining width cleanly without ever overflowing
-                                Row(
+                                Spacer(modifier = Modifier.weight(1f))
+
+                                // Location Icon Button (40.dp compact touch target, icon only, no container)
+                                Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
+                                        .size(40.dp)
                                         .clip(CircleShape)
-                                        .background(pillFill)
-                                        .border(1.dp, pillBorder, CircleShape)
-                                        .clickable { store.openLocationPicker() }
-                                        .padding(horizontal = if (isCompact) 8.dp else 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        .clickable { store.openLocationPicker() },
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.LocationOn,
                                         contentDescription = "Discovery location",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = state.userAreaLabel.ifBlank { state.user.district },
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        imageVector = Icons.Filled.KeyboardArrowDown,
-                                        contentDescription = "Change discovery location",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = headerIconTint,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
 
-                                // Search Icon Button (48.dp min touch target, no circular border)
+                                // Search Icon Button (40.dp compact touch target, no circular border)
                                 Box(
                                     modifier = Modifier
-                                        .size(48.dp)
+                                        .size(40.dp)
                                         .clip(CircleShape)
                                         .clickable { isSearchExpanded = true },
                                     contentAlignment = Alignment.Center
@@ -166,15 +161,15 @@ fun UserShell(
                                     Icon(
                                         imageVector = Icons.Filled.Search,
                                         contentDescription = "Search deals",
-                                        tint = Color.White,
+                                        tint = headerIconTint,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
 
-                                // Notification Bell Icon Button (48.dp min touch target, no circular border)
+                                // Notification Bell Icon Button (40.dp compact touch target, no circular border)
                                 Box(
                                     modifier = Modifier
-                                        .size(48.dp)
+                                        .size(40.dp)
                                         .clip(CircleShape)
                                         .clickable {
                                             hasUnreadNotifications = false
@@ -185,7 +180,7 @@ fun UserShell(
                                     Icon(
                                         imageVector = Icons.Outlined.Notifications,
                                         contentDescription = "Notifications",
-                                        tint = Color.White,
+                                        tint = headerIconTint,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     if (hasUnreadNotifications) {
@@ -193,10 +188,10 @@ fun UserShell(
                                             modifier = Modifier
                                                 .size(9.dp)
                                                 .align(Alignment.TopEnd)
-                                                .offset(x = (-10).dp, y = 10.dp)
+                                                .offset(x = (-7).dp, y = 7.dp)
                                                 .clip(CircleShape)
                                                 .background(EzeywayColors.Accent)
-                                                .border(1.5.dp, Color.White, CircleShape)
+                                                .border(1.5.dp, headerBg, CircleShape)
                                         )
                                     }
                                 }
@@ -208,7 +203,7 @@ fun UserShell(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -220,21 +215,19 @@ fun UserShell(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(CircleShape)
-                                    .background(pillFill)
-                                    .border(1.dp, pillBorder, CircleShape)
+                                    .background(searchSurfaceBg)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Close search",
-                                    tint = Color.White,
+                                    tint = headerIconTint,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
 
                             Surface(
                                 shape = CircleShape,
-                                color = pillFill,
-                                border = BorderStroke(1.dp, pillBorder),
+                                color = searchSurfaceBg,
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(42.dp)
@@ -249,7 +242,7 @@ fun UserShell(
                                     Icon(
                                         imageVector = Icons.Filled.Search,
                                         contentDescription = null,
-                                        tint = Color.White.copy(alpha = 0.9f),
+                                        tint = headerIconTint.copy(alpha = 0.7f),
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Box(
@@ -260,7 +253,7 @@ fun UserShell(
                                             Text(
                                                 text = "Search deals...",
                                                 fontSize = 14.sp,
-                                                color = Color.White.copy(alpha = 0.78f),
+                                                color = headerIconTint.copy(alpha = 0.55f),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -276,10 +269,10 @@ fun UserShell(
                                             singleLine = true,
                                             textStyle = TextStyle(
                                                 fontSize = 14.sp,
-                                                color = Color.White,
+                                                color = headerIconTint,
                                                 fontWeight = FontWeight.Medium
                                             ),
-                                            cursorBrush = SolidColor(Color.White),
+                                            cursorBrush = SolidColor(facebookBlue),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .focusRequester(searchFocusRequester)
@@ -293,7 +286,7 @@ fun UserShell(
                                             Icon(
                                                 imageVector = Icons.Filled.Close,
                                                 contentDescription = "Clear search",
-                                                tint = Color.White,
+                                                tint = headerIconTint,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -302,6 +295,8 @@ fun UserShell(
                             }
                         }
                     }
+                }
+                HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         },

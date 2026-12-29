@@ -19,6 +19,7 @@ enum class OfferStatus {
 }
 
 enum class MarketCategory(val label: String) {
+    BOOKS_STATIONERY("Books & Stationery"),
     FOOD_BAKERY("Food & Bakery"),
     TEA_COFFEE("Tea & Coffee"),
     GROCERIES("Groceries"),

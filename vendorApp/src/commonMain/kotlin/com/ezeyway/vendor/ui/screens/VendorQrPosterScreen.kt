@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
+import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 
 @Composable
 fun VendorQrPosterScreen(store: EzeywayStore) {
@@ -47,7 +48,10 @@ fun VendorQrPosterScreen(store: EzeywayStore) {
                 ) {
                     Text(market?.name ?: "Storefront", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text(offer.title, fontSize = 15.sp)
-                    Icon(Icons.Filled.QrCode2, contentDescription = offer.qrCode, modifier = Modifier.size(140.dp), tint = VendorColors.BrandPurple)
+                    EzeywayQrCodeView(
+                        payload = offer.qrCode,
+                        modifier = Modifier.size(164.dp)
+                    )
                     Text(offer.qrCode, fontWeight = FontWeight.Bold, color = VendorColors.BrandPurple)
                     Text("Scan at counter to claim & review", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

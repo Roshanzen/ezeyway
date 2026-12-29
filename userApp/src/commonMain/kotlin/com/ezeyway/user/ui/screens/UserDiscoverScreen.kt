@@ -45,6 +45,7 @@ import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 import com.ezeyway.user.ui.components.DirectionsSheet
 import com.ezeyway.user.ui.components.UserShell
 import kotlinx.coroutines.delay
@@ -137,9 +138,9 @@ fun UserDiscoverScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(MaterialTheme.colorScheme.background),
+                .background(if (isDark) MaterialTheme.colorScheme.background else Color.White),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             if (store.gpsBannerMessage != null) {
                 item {
@@ -215,27 +216,33 @@ fun UserDiscoverScreen(
             } else {
                     items(liveOffers, key = { it.id }) { offer ->
                         val market = store.getMarket(offer.marketId)
-                        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                            EditorialOfferCard(
-                                offer = offer,
-                                market = market,
-                                userLat = state.userLatitude,
-                                userLng = state.userLongitude,
-                                elapsedSeconds = elapsedSeconds,
-                                isDark = isDark,
-                                onToggleLike = { store.toggleLike(offer.id) },
-                                onOpenComments = {
-                                    commentDraft = ""
-                                    commentOffer = offer
-                                },
-                                onToggleSave = { store.toggleSave(offer.id) },
-                                onOpenDetails = { store.openOfferDetail(offer.id) },
-                                onClaimGetQr = {
-                                    store.claimOffer(offer.id)
+                        EditorialOfferCard(
+                            offer = offer,
+                            market = market,
+                            userLat = state.userLatitude,
+                            userLng = state.userLongitude,
+                            elapsedSeconds = elapsedSeconds,
+                            isDark = isDark,
+                            onToggleLike = { scope.launch { store.toggleLikeInBackend(offer.id) } },
+                            onOpenComments = {
+                                commentDraft = ""
+                                commentOffer = offer
+                            },
+                            onToggleSave = { store.toggleSave(offer.id) },
+                            onOpenDetails = { store.openOfferDetail(offer.id) },
+                            onClaimGetQr = {
+                                scope.launch {
+                                    store.claimOfferInBackend(offer.id)
                                     voucherOffer = store.getOffer(offer.id) ?: offer
                                 }
-                            )
-                        }
+                            }
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .background(if (isDark) EzeywayColors.DarkSurface else Color(0xFFE4E6EB))
+                        )
                     }
                 }
             }
@@ -326,11 +333,9 @@ fun UserDiscoverScreen(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Filled.QrCode2,
-                            contentDescription = currentOffer.qrCode,
-                            tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            modifier = Modifier.size(120.dp)
+                        EzeywayQrCodeView(
+                            payload = currentOffer.qrCode,
+                            modifier = Modifier.size(150.dp)
                         )
                         Text(
                             text = currentOffer.title,
@@ -382,6 +387,9 @@ fun UserDiscoverScreen(
 
     if (commentOffer != null) {
         val freshOffer = store.getOffer(commentOffer!!.id) ?: commentOffer!!
+        LaunchedEffect(freshOffer.id) {
+            store.loadOfferCommentsFromBackend(freshOffer.id)
+        }
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { commentOffer = null },
@@ -456,8 +464,11 @@ fun UserDiscoverScreen(
                     Button(
                         onClick = {
                             if (commentDraft.isNotBlank()) {
-                                store.addComment(freshOffer.id, commentDraft)
+                                val textToPost = commentDraft
                                 commentDraft = ""
+                                scope.launch {
+                                    store.addCommentInBackend(freshOffer.id, textToPost)
+                                }
                             }
                         },
                         shape = RoundedCornerShape(50),
@@ -637,10 +648,11 @@ private fun DiscoverInteractiveMapSection(
                             modifier = Modifier.size(44.dp).clip(CircleShape)
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(market.name, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(market.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp)
                             Text(
                                 text = "$awayLabel · ${market.locality.ifBlank { market.neighborhood }}",
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
                             )
@@ -662,10 +674,10 @@ private fun DiscoverInteractiveMapSection(
                         ) {
                             Icon(Icons.Filled.Directions, contentDescription = null, tint = EzeywayColors.BrandPurple, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Get Directions", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EzeywayColors.BrandPurple)
+                            Text("Get Directions", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = EzeywayColors.BrandPurple, maxLines = 1, softWrap = false)
                         }
                     }
-                    Text(offer.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(offer.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -683,7 +695,7 @@ private fun DiscoverInteractiveMapSection(
                             colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
                             modifier = Modifier.height(38.dp)
                         ) {
-                            Text(if (offer.claimedByUser) "View QR" else "Claim QR", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(if (offer.claimedByUser) "View QR" else "Claim QR", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -836,9 +848,9 @@ private fun CustomerCategoryChips(
     }
 
     LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         items(chips, key = { it.label }) { item ->
             val selected = selectedCategory == item.category
@@ -858,9 +870,9 @@ private fun CustomerCategoryChips(
                     .clickable { onSelectCategory(item.category) }
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
                         imageVector = item.icon,
@@ -870,11 +882,11 @@ private fun CustomerCategoryChips(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = item.label,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         color = if (selected) {
                             if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
@@ -904,345 +916,341 @@ private fun EditorialOfferCard(
     onOpenDetails: () -> Unit,
     onClaimGetQr: () -> Unit
 ) {
-    val cardBg = if (isDark) EzeywayColors.DarkCard else Color.White
+    val postBg = if (isDark) EzeywayColors.DarkCard else Color.White
     val remaining = ((offer.countdownSeconds ?: 7200) - elapsedSeconds).coerceAtLeast(60)
     val hrs = remaining / 3600
     val mins = (remaining % 3600) / 60
     val secs = remaining % 60
     val countdownLabel = "Ends in ${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}"
 
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(postBg)
             .clickable(onClick = onOpenDetails)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        // Post Header (avatar + store name + distance/time + bookmark)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    val logoRef = market?.logoUrl
-                    if (!logoRef.isNullOrBlank()) {
-                        StorePhotoImage(
-                            imageRef = logoRef,
-                            fallbackKey = market?.photoKey ?: "avatar_bakery",
-                            contentDescription = market?.name ?: "Store",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(EzeywayColors.BrandPurple),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = market?.toVendorStore()?.initials() ?: "EZ",
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = market?.name ?: "Local Store",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (market?.verified != false) {
-                                Icon(
-                                    imageVector = Icons.Filled.Verified,
-                                    contentDescription = "Verified",
-                                    tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
+                val logoRef = market?.logoUrl
+                if (!logoRef.isNullOrBlank()) {
+                    StorePhotoImage(
+                        imageRef = logoRef,
+                        fallbackKey = market?.photoKey ?: "avatar_bakery",
+                        contentDescription = market?.name ?: "Store",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(EzeywayColors.BrandPurple),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
-                            text = calculateDistanceAndEta(userLat, userLng, market?.latitude, market?.longitude),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = market?.toVendorStore()?.initials() ?: "EZ",
+                            color = Color.White,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp
                         )
                     }
                 }
-                IconButton(
-                    onClick = onToggleSave,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.background)
-                ) {
-                    Icon(
-                        imageVector = if (offer.savedByUser) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                        contentDescription = "Save offer",
-                        tint = if (offer.savedByUser) {
-                            if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(19.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = market?.name ?: "Local Store",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (market?.verified != false) {
+                            Icon(
+                                imageVector = Icons.Filled.Verified,
+                                contentDescription = "Verified",
+                                tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                    val areaPrefix = market?.locality?.takeIf { it.isNotBlank() }?.let { "$it · " } ?: ""
+                    Text(
+                        text = "$areaPrefix${calculateDistanceAndEta(userLat, userLng, market?.latitude, market?.longitude)}",
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+            IconButton(
+                onClick = onToggleSave,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = if (offer.savedByUser) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                    contentDescription = "Save offer",
+                    tint = if (offer.savedByUser) {
+                        if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
 
+        // Post Caption + Inline Price/Discount (no inner boxes)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .padding(bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = offer.title,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 2.dp)
+            ) {
+                Text(
+                    text = offer.badgeLabel,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = EzeywayColors.Accent
+                )
+                Text("·", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (offer.priceOriginal != null) {
+                    Text(
+                        text = offer.priceOriginal!!,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textDecoration = TextDecoration.LineThrough
+                    )
+                }
+                Text(
+                    text = offer.priceCurrent ?: offer.badgeLabel,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+                )
+                if (offer.reviewCount > 0) {
+                    Text("·", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "★ ${offer.rating} (${offer.reviewCount})",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Full-bleed edge-to-edge media (no rounded box or horizontal padding)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(230.dp)
+        ) {
+            StorePhotoImage(
+                imageRef = offer.imageUrl ?: market?.coverImageUrl,
+                fallbackKey = offer.photoKey,
+                contentDescription = offer.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(178.dp)
-                    .padding(horizontal = 14.dp)
-                    .clip(RoundedCornerShape(14.dp))
-            ) {
-                StorePhotoImage(
-                    imageRef = offer.imageUrl ?: market?.coverImageUrl,
-                    fallbackKey = offer.photoKey,
-                    contentDescription = offer.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Black.copy(alpha = 0.08f),
-                                    Color.Black.copy(alpha = 0.50f)
-                                )
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.38f)
                             )
                         )
-                )
+                    )
+            )
+            if (offer.status == OfferStatus.LIVE) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = EzeywayColors.Accent,
+                    color = Color.Black.copy(alpha = 0.62f),
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(10.dp)
-                ) {
-                    Text(
-                        text = offer.badgeLabel,
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = EzeywayColors.DarkHeaderCard.copy(alpha = 0.85f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(10.dp)
-                ) {
-                    Text(
-                        text = offer.qrCode,
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color(0xCC161426),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(10.dp)
+                        .padding(12.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Timer,
-                            contentDescription = null,
-                            tint = Color(0xFFFBBF24),
-                            modifier = Modifier.size(13.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(EzeywayColors.OpenDotGreen)
                         )
                         Text(
-                            text = countdownLabel,
+                            text = "LIVE",
                             color = Color.White,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
                         )
                     }
                 }
             }
-
-            Column(
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .align(Alignment.BottomStart)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
+                Icon(
+                    imageVector = Icons.Filled.Timer,
+                    contentDescription = null,
+                    tint = Color(0xFFFBBF24),
+                    modifier = Modifier.size(14.dp)
+                )
                 Text(
-                    text = offer.title,
-                    fontSize = 18.sp,
+                    text = countdownLabel,
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // Facebook-style reaction summary row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (offer.likes == 1) "1 like" else "${offer.likes} likes",
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "${offer.comments.size + offer.reviewCount} reviews · ${offer.stockRemaining} left",
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
+
+        // Flat Facebook-style 3-button action bar (Like · Review · Claim QR)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onToggleLike)
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (offer.likedByUser) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = "Like",
+                    tint = if (offer.likedByUser) EzeywayColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (offer.likedByUser) "Liked" else "Like",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (offer.likedByUser) EzeywayColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onOpenComments)
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                    contentDescription = "Review",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Review",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onClaimGetQr)
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.QrCode2,
+                    contentDescription = "Claim QR",
+                    tint = if (offer.claimedByUser) EzeywayColors.OpenDotGreen else if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (offer.claimedByUser) "View QR" else "Claim QR",
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    color = if (offer.claimedByUser) EzeywayColors.OpenDotGreen else if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                    maxLines = 1,
+                    softWrap = false
                 )
-
-                Text(
-                    text = offer.description,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (offer.reviewCount == 0) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
-                        ) {
-                            Text(
-                                text = "New Offer",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                    } else {
-                        Text(
-                            text = "★ ${offer.rating} (${offer.reviewCount})",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    if (offer.priceOriginal != null) {
-                        Text(
-                            text = offer.priceOriginal!!,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textDecoration = TextDecoration.LineThrough
-                        )
-                    }
-                    Text(
-                        text = offer.priceCurrent ?: offer.badgeLabel,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
-                    )
-                }
-
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable(onClick = onToggleLike)
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (offer.likedByUser) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                                contentDescription = "Like",
-                                tint = if (offer.likedByUser) EzeywayColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "${offer.likes}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable(onClick = onOpenComments)
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ChatBubbleOutline,
-                                contentDescription = "Comments",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Text(
-                                text = "${offer.comments.size}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Button(
-                        onClick = onClaimGetQr,
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (offer.claimedByUser) EzeywayColors.OpenPillBg else EzeywayColors.BrandPurple,
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        modifier = Modifier.height(42.dp)
-                    ) {
-                        if (offer.claimedByUser) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(EzeywayColors.OpenDotGreen)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("View QR Pass", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                        } else {
-                            Icon(Icons.Filled.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Claim Offer / Get QR", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
             }
         }
     }

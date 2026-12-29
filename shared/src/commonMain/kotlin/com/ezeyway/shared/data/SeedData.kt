@@ -52,22 +52,41 @@ object EzeywaySeedData {
                 StaffMember("st-3", "Nisha Tamang", "Floor Lead", true)
             )
         ),
-        vendorStore = VendorStore(
-            id = "",
-            storeName = "Himalayan Bakehouse",
-            category = MarketCategory.FOOD_BAKERY.label,
-            shortDescription = "Stone-oven sourdough, warm croissants & Ilam chiya fresh from Mandala Street.",
-            phoneNumber = "+977 980-412-8810",
-            logoUrl = "avatar_bakery",
-            coverImageUrl = "offer_bakery",
-            latitude = 27.7154,
-            longitude = 85.3123,
-            locality = "Thamel",
-            district = "Kathmandu",
-            landmark = "18 Mandala Street, Opp. Book Point",
-            isOpen = true,
-            isProfileComplete = true
-        ),
+        vendorStore = if (defaultRole == UserRole.BUSINESS) {
+            VendorStore(
+                id = "",
+                storeName = "",
+                category = "",
+                shortDescription = "",
+                phoneNumber = "",
+                logoUrl = null,
+                coverImageUrl = null,
+                latitude = null,
+                longitude = null,
+                locality = "",
+                district = "Kathmandu",
+                landmark = "",
+                isOpen = true,
+                isProfileComplete = false
+            )
+        } else {
+            VendorStore(
+                id = "",
+                storeName = "Himalayan Bakehouse",
+                category = MarketCategory.FOOD_BAKERY.label,
+                shortDescription = "Stone-oven sourdough, warm croissants & Ilam chiya fresh from Mandala Street.",
+                phoneNumber = "+977 980-412-8810",
+                logoUrl = "avatar_bakery",
+                coverImageUrl = "offer_bakery",
+                latitude = 27.7154,
+                longitude = 85.3123,
+                locality = "Thamel",
+                district = "Kathmandu",
+                landmark = "18 Mandala Street, Opp. Book Point",
+                isOpen = true,
+                isProfileComplete = true
+            )
+        },
         markets = listOf(
             Market(
                 id = "mkt-himalayan",

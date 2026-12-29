@@ -14,7 +14,13 @@ data class RemoteStoreDto(
     val latitude: Double?,
     val longitude: Double?,
     val isOpen: Boolean,
-    val distanceLabel: String?
+    val distanceLabel: String?,
+    val logoUrl: String? = null,
+    val coverImageUrl: String? = null,
+    val description: String = "",
+    val phoneNumber: String = "",
+    val rating: Double = 0.0,
+    val reviewsCount: Int = 0
 )
 
 data class RemoteOfferDto(
@@ -33,7 +39,10 @@ data class RemoteOfferDto(
     val district: String,
     val latitude: Double? = null,
     val longitude: Double? = null,
-    val distanceLabel: String?
+    val distanceLabel: String?,
+    val likesCount: Int = 0,
+    val likedByUser: Boolean = false,
+    val reviewsCount: Int = 0
 )
 
 data class RemoteVoucherDto(
@@ -42,7 +51,11 @@ data class RemoteVoucherDto(
     val offerTitle: String,
     val storeName: String,
     val qrToken: String,
-    val status: String
+    val status: String,
+    val customerName: String = "",
+    val customerPhone: String = "",
+    val dealPrice: String = "",
+    val redeemedAt: String? = null
 )
 
 data class RemoteReviewDto(
@@ -56,6 +69,15 @@ data class RemoteReviewDto(
     val comment: String,
     val merchantReply: String?,
     val qrToken: String,
+    val createdAt: String
+)
+
+data class RemoteOfferCommentDto(
+    val id: String,
+    val offerId: String,
+    val authorName: String,
+    val text: String,
+    val rating: Int,
     val createdAt: String
 )
 
@@ -122,7 +144,13 @@ class MarketplaceApi {
                 latitude = jNum(obj, "latitude"),
                 longitude = jNum(obj, "longitude"),
                 isOpen = jBool(obj, "is_open"),
-                distanceLabel = jStr(obj, "distance_label")
+                distanceLabel = jStr(obj, "distance_label"),
+                logoUrl = jStr(obj, "logo_url")?.takeIf { it.isNotBlank() },
+                coverImageUrl = jStr(obj, "cover_image_url")?.takeIf { it.isNotBlank() },
+                description = jStr(obj, "description").orEmpty(),
+                phoneNumber = jStr(obj, "phone") ?: jStr(obj, "phone_number").orEmpty(),
+                rating = jNum(obj, "rating") ?: 0.0,
+                reviewsCount = jInt(obj, "reviews_count") ?: 0
             )
         }
     }
@@ -148,17 +176,44 @@ class MarketplaceApi {
                 latitude = jNum(obj, "latitude"),
                 longitude = jNum(obj, "longitude"),
                 isOpen = jBool(obj, "is_open"),
-                distanceLabel = jStr(obj, "distance_label")
+                distanceLabel = jStr(obj, "distance_label"),
+                logoUrl = jStr(obj, "logo_url")?.takeIf { it.isNotBlank() },
+                coverImageUrl = jStr(obj, "cover_image_url")?.takeIf { it.isNotBlank() },
+                description = jStr(obj, "description").orEmpty(),
+                phoneNumber = jStr(obj, "phone") ?: jStr(obj, "phone_number").orEmpty(),
+                rating = jNum(obj, "rating") ?: 0.0,
+                reviewsCount = jInt(obj, "reviews_count") ?: 0
             )
         }
     }
 
     suspend fun fetchPublicOffers(lat: Double, lng: Double, radiusKm: Double = 3.0): Result<List<RemoteOfferDto>> = runCatching {
-        val resp = performAuthHttpRequest("GET", EzeywayApiConfig.offersFeedUrl(lat, lng, radiusKm))
+        val access = SecureTokenStorage.loadTokens()?.accessToken
+        val resp = performAuthHttpRequest("GET", EzeywayApiConfig.offersFeedUrl(lat, lng, radiusKm), bearerToken = access)
         if (resp.statusCode !in 200..299) {
             throw AuthError.ServerError("Failed to load offers.", resp.statusCode)
         }
         parseOfferResults(resp.body)
+    }
+
+    suspend fun toggleOfferLike(offerId: String): Result<Pair<Boolean, Int>> = runCatching {
+        val access = SecureTokenStorage.loadTokens()?.accessToken
+            ?: throw AuthError.Unauthorized("Sign in required to like offers.")
+        val resp = performAuthHttpRequest(
+            method = "POST",
+            url = "${EzeywayApiConfig.OFFERS_ENDPOINT}$offerId/like/",
+            jsonBody = "{}",
+            bearerToken = access
+        )
+        if (resp.statusCode == 401 || resp.statusCode == 403) {
+            throw AuthError.Unauthorized(jStr(resp.body, "detail") ?: "Sign in required to like offers.")
+        }
+        if (resp.statusCode !in 200..299) {
+            throw AuthError.ServerError(jStr(resp.body, "detail") ?: "Failed to update like.", resp.statusCode)
+        }
+        val liked = jBool(resp.body, "liked")
+        val count = jInt(resp.body, "likes_count") ?: 0
+        liked to count
     }
 
     /**
@@ -200,7 +255,10 @@ class MarketplaceApi {
             district = jStr(obj, "district").orEmpty(),
             latitude = jNum(obj, "latitude"),
             longitude = jNum(obj, "longitude"),
-            distanceLabel = jStr(obj, "distance_label")
+            distanceLabel = jStr(obj, "distance_label"),
+            likesCount = jInt(obj, "likes_count") ?: 0,
+            likedByUser = jBool(obj, "liked_by_user"),
+            reviewsCount = jInt(obj, "reviews_count") ?: 0
         )
     }
 
@@ -273,7 +331,11 @@ class MarketplaceApi {
             offerTitle = jStr(resp.body, "offer_title").orEmpty(),
             storeName = jStr(resp.body, "store_name").orEmpty(),
             qrToken = jStr(resp.body, "qr_token").orEmpty(),
-            status = jStr(resp.body, "status") ?: "ACTIVE"
+            status = jStr(resp.body, "status") ?: "ACTIVE",
+            customerName = jStr(resp.body, "customer_name").orEmpty(),
+            customerPhone = jStr(resp.body, "customer_phone").orEmpty(),
+            dealPrice = jStr(resp.body, "deal_price").orEmpty(),
+            redeemedAt = jStr(resp.body, "redeemed_at")?.takeIf { it.isNotBlank() }
         )
     }
 
@@ -283,8 +345,8 @@ class MarketplaceApi {
         val safeToken = qrToken.trim().uppercase().replace("\"", "")
         val resp = performAuthHttpRequest(
             method = "POST",
-            url = EzeywayApiConfig.QR_VERIFY_ENDPOINT,
-            jsonBody = """{"qr_token":"$safeToken"}""",
+            url = "${EzeywayApiConfig.OFFERS_ENDPOINT}redeem/",
+            jsonBody = """{"voucher_code":"$safeToken","qr_token":"$safeToken"}""",
             bearerToken = access
         )
         if (resp.statusCode !in 200..299) {
@@ -296,7 +358,11 @@ class MarketplaceApi {
             offerTitle = jStr(resp.body, "offer_title").orEmpty(),
             storeName = jStr(resp.body, "store_name").orEmpty(),
             qrToken = jStr(resp.body, "qr_token") ?: safeToken,
-            status = jStr(resp.body, "status") ?: "REDEEMED"
+            status = jStr(resp.body, "status") ?: "REDEEMED",
+            customerName = jStr(resp.body, "customer_name").orEmpty(),
+            customerPhone = jStr(resp.body, "customer_phone").orEmpty(),
+            dealPrice = jStr(resp.body, "deal_price").orEmpty(),
+            redeemedAt = jStr(resp.body, "redeemed_at")?.takeIf { it.isNotBlank() }
         )
     }
 
@@ -336,7 +402,11 @@ class MarketplaceApi {
                 offerTitle = jStr(obj, "offer_title").orEmpty(),
                 storeName = jStr(obj, "store_name").orEmpty(),
                 qrToken = jStr(obj, "qr_token").orEmpty(),
-                status = jStr(obj, "status") ?: "ACTIVE"
+                status = jStr(obj, "status") ?: "ACTIVE",
+                customerName = jStr(obj, "customer_name").orEmpty(),
+                customerPhone = jStr(obj, "customer_phone").orEmpty(),
+                dealPrice = jStr(obj, "deal_price").orEmpty(),
+                redeemedAt = jStr(obj, "redeemed_at")?.takeIf { it.isNotBlank() }
             )
         }
     }
@@ -407,5 +477,44 @@ class MarketplaceApi {
             throw AuthError.ServerError(jStr(resp.body, "detail") ?: "Failed to post reply.", resp.statusCode)
         }
         parseReviewObject(resp.body) ?: throw AuthError.ServerError("Invalid reply response.", resp.statusCode)
+    }
+
+    private fun parseOfferCommentObject(obj: String): RemoteOfferCommentDto? {
+        val id = jStr(obj, "id") ?: return null
+        return RemoteOfferCommentDto(
+            id = id,
+            offerId = jStr(obj, "offer_id").orEmpty(),
+            authorName = jStr(obj, "author_name").orEmpty().ifBlank { "Customer" },
+            text = jStr(obj, "text").orEmpty(),
+            rating = jInt(obj, "rating") ?: 5,
+            createdAt = jStr(obj, "created_at").orEmpty()
+        )
+    }
+
+    suspend fun fetchOfferComments(offerId: String): Result<List<RemoteOfferCommentDto>> = runCatching {
+        val resp = performAuthHttpRequest("GET", "${EzeywayApiConfig.OFFERS_ENDPOINT}$offerId/comments/")
+        if (resp.statusCode !in 200..299) {
+            throw AuthError.ServerError("Failed to load comments.", resp.statusCode)
+        }
+        splitJsonObjectsInResults(resp.body).mapNotNull(::parseOfferCommentObject)
+    }
+
+    suspend fun postOfferComment(offerId: String, text: String, rating: Int = 5): Result<RemoteOfferCommentDto> = runCatching {
+        val access = SecureTokenStorage.loadTokens()?.accessToken
+            ?: throw AuthError.Unauthorized("Sign in required to post a review.")
+        val safeText = text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+        val resp = performAuthHttpRequest(
+            method = "POST",
+            url = "${EzeywayApiConfig.OFFERS_ENDPOINT}$offerId/comments/",
+            jsonBody = """{"text":"$safeText","rating":$rating}""",
+            bearerToken = access
+        )
+        if (resp.statusCode == 401 || resp.statusCode == 403) {
+            throw AuthError.Unauthorized(jStr(resp.body, "detail") ?: "Sign in required to post a review.")
+        }
+        if (resp.statusCode !in 200..299) {
+            throw AuthError.ServerError(jStr(resp.body, "detail") ?: "Unable to post review.", resp.statusCode)
+        }
+        parseOfferCommentObject(resp.body) ?: throw AuthError.ServerError("Invalid comment response.", resp.statusCode)
     }
 }

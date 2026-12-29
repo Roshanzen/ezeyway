@@ -8,7 +8,9 @@ from offers.models import Offer
 
 
 def generate_qr_token() -> str:
-    return f"EZ-{secrets.token_hex(4).upper()}"
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    code = "".join(secrets.choice(alphabet) for _ in range(8))
+    return f"EZV-{code}"
 
 
 class Voucher(models.Model):

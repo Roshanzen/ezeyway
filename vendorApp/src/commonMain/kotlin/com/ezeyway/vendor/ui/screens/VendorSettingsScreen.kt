@@ -3,12 +3,9 @@
 package com.ezeyway.vendor.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -16,23 +13,30 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,21 +55,27 @@ import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.vendor.ui.components.VendorShell
 import kotlinx.coroutines.launch
 
+private enum class VendorSettingsTab(val label: String, val icon: ImageVector) {
+    STOREFRONT("Storefront", Icons.Outlined.Storefront),
+    LOCATION_HOURS("Location", Icons.Outlined.LocationOn),
+    ACCOUNT_APP("Account", Icons.Outlined.Tune)
+}
+
 private data class MediaPreset(val key: String, val label: String)
 
 private val coverPresets = listOf(
-    MediaPreset("offer_bakery", "Bakery Counter"),
-    MediaPreset("offer_tea", "Tea & Chiya"),
-    MediaPreset("offer_grocery", "Organic Market"),
-    MediaPreset("offer_fashion", "Boutique Studio"),
-    MediaPreset("story_cafe", "Cafe Lounge")
+    MediaPreset("offer_bakery", "Store Counter"),
+    MediaPreset("offer_tea", "Cafe & Drinks"),
+    MediaPreset("offer_grocery", "Market Shelf"),
+    MediaPreset("offer_fashion", "Boutique Rack"),
+    MediaPreset("story_cafe", "Indoor Lounge")
 )
 
 private val logoPresets = listOf(
-    MediaPreset("avatar_bakery", "Bakery Badge"),
-    MediaPreset("avatar_tea", "Chiya Emblem"),
-    MediaPreset("offer_grocery", "Fresh Leaf"),
-    MediaPreset("offer_fashion", "Studio Crest")
+    MediaPreset("avatar_bakery", "Store Badge"),
+    MediaPreset("avatar_tea", "Leaf Emblem"),
+    MediaPreset("offer_grocery", "Market Crest"),
+    MediaPreset("offer_fashion", "Studio Mark")
 )
 
 @Composable
@@ -76,6 +86,8 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val locationProvider = rememberLocationProvider()
 
+    var activeTab by remember { mutableStateOf(VendorSettingsTab.STOREFRONT) }
+
     var storeName by remember(vendor.storeName) { mutableStateOf(vendor.storeName) }
     var category by remember(vendor.category) {
         mutableStateOf(
@@ -84,7 +96,11 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
         )
     }
     var shortDescription by remember(vendor.shortDescription) { mutableStateOf(vendor.shortDescription) }
-    var phoneNumber by remember(vendor.phoneNumber) { mutableStateOf(vendor.phoneNumber) }
+    var phoneNumber by remember(vendor.phoneNumber) {
+        mutableStateOf(
+            vendor.phoneNumber.removePrefix("+977").trim()
+        )
+    }
     var logoUrl by remember(vendor.logoUrl) { mutableStateOf(vendor.logoUrl) }
     var coverImageUrl by remember(vendor.coverImageUrl) { mutableStateOf(vendor.coverImageUrl) }
     var latitude by remember(vendor.latitude) { mutableStateOf(vendor.latitude) }
@@ -92,27 +108,47 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
     var locality by remember(vendor.locality) { mutableStateOf(vendor.locality) }
     var district by remember(vendor.district) { mutableStateOf(vendor.district) }
     var landmark by remember(vendor.landmark) { mutableStateOf(vendor.landmark) }
+    var openingHours by remember { mutableStateOf("08:00 AM - 08:00 PM") }
     var isOpen by remember(vendor.isOpen) { mutableStateOf(vendor.isOpen) }
 
     var fetchingGps by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
     var showReachRing by remember { mutableStateOf(true) }
-    var activeMediaPicker by remember { mutableStateOf<String?>(null) } // "cover" or "logo"
+    var activeMediaPicker by remember { mutableStateOf<String?>(null) }
 
     val pickCoverFromDevice = rememberPlatformImagePicker { path ->
         coverImageUrl = path
         activeMediaPicker = null
+        scope.launch {
+            store.marketplaceApi.uploadImage(path).onSuccess { uploadedUrl ->
+                coverImageUrl = uploadedUrl
+                store.showToast("Cover photo uploaded")
+            }.onFailure { err ->
+                store.showToast(err.message ?: "Cover selected locally")
+            }
+        }
     }
     val pickLogoFromDevice = rememberPlatformImagePicker { path ->
         logoUrl = path
         activeMediaPicker = null
+        scope.launch {
+            store.marketplaceApi.uploadImage(path).onSuccess { uploadedUrl ->
+                logoUrl = uploadedUrl
+                store.showToast("Logo uploaded")
+            }.onFailure { err ->
+                store.showToast(err.message ?: "Logo selected locally")
+            }
+        }
     }
 
+    val normalizedPhone = phoneNumber.filter { it.isDigit() }.take(10)
+    val fullPhone = if (normalizedPhone.isNotEmpty()) "+977 $normalizedPhone" else ""
     val draftStore = VendorStore(
         id = vendor.id,
         storeName = storeName,
         category = category.label,
         shortDescription = shortDescription,
-        phoneNumber = phoneNumber,
+        phoneNumber = fullPhone,
         logoUrl = logoUrl,
         coverImageUrl = coverImageUrl,
         latitude = latitude,
@@ -123,62 +159,235 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
         isOpen = isOpen
     )
     val isProfileComplete = draftStore.computeProfileComplete()
-    val regions = listOf("English (Nepal)", "नेपाली (Nepali)", "English (US)")
+    val merchantCode = "#EZ-${vendor.id.filter { it.isLetterOrDigit() }.take(4).uppercase().ifBlank { "1048" }}"
+
+    val brandAccent = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+    val brandButton = EzeywayColors.BrandPurple
+    val canvasBg = if (isDark) EzeywayColors.DarkSurface else EzeywayColors.SurfaceLight
+    val cardBg = if (isDark) EzeywayColors.DarkCard else EzeywayColors.CardLight
+    val secondaryBg = if (isDark) EzeywayColors.DarkOutlineVariant else EzeywayColors.SurfaceLowLight
+    val borderColor = if (isDark) EzeywayColors.DarkOutlineVariant else EzeywayColors.OutlineVariantLight
+    val primaryText = if (isDark) EzeywayColors.DarkOnSurface else EzeywayColors.OnSurfaceLight
+    val mutedText = if (isDark) EzeywayColors.DarkOnSurfaceVariant else EzeywayColors.OnSurfaceVariantLight
+    val softTint = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = VendorColors.BrandPurple,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+        focusedBorderColor = brandAccent,
+        unfocusedBorderColor = borderColor,
+        focusedLabelColor = brandAccent,
+        unfocusedLabelColor = mutedText,
+        focusedTextColor = primaryText,
+        unfocusedTextColor = primaryText
     )
 
-    VendorShell(store = store, activeTab = ScreenId.BIZ_PROFILE, onOpenScanner = onOpenScanner) { padding ->
+    val isNepali = state.languageRegion.contains("Nepali", ignoreCase = true) ||
+        state.languageRegion.contains("नेपाली")
+
+    VendorShell(
+        store = store,
+        activeTab = ScreenId.BIZ_PROFILE,
+        onOpenScanner = onOpenScanner,
+        bottomStickyBar = if (activeTab != VendorSettingsTab.ACCOUNT_APP) {
+            {
+                Surface(color = cardBg) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(thickness = 1.dp, color = borderColor)
+                        Button(
+                            onClick = {
+                                if (!isSaving) {
+                                    isSaving = true
+                                    store.saveVendorStoreProfile(
+                                        storeName = storeName.ifBlank { vendor.storeName },
+                                        category = category,
+                                        shortDescription = shortDescription,
+                                        phoneNumber = fullPhone,
+                                        logoUrl = logoUrl,
+                                        coverImageUrl = coverImageUrl,
+                                        latitude = latitude,
+                                        longitude = longitude,
+                                        locality = locality,
+                                        district = district,
+                                        landmark = landmark,
+                                        isOpen = isOpen
+                                    )
+                                    isSaving = false
+                                }
+                            },
+                            enabled = !isSaving,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = brandButton,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .height(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircleOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (isSaving) "Saving..." else "Save & Publish Live",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        } else null
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(canvasBg)
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 36.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = "Go Live & Store Profile",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            // 1. Store Status & Live Readiness Card
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            // 1. Compact Store Status Header Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = cardBg,
+                border = BorderStroke(1.dp, borderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clickable { activeMediaPicker = "logo" }
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = "Store Status",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                        if (!logoUrl.isNullOrBlank()) {
+                            StorePhotoImage(
+                                imageRef = logoUrl,
+                                fallbackKey = "avatar_bakery",
+                                contentDescription = storeName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .border(1.dp, borderColor, RoundedCornerShape(14.dp))
                             )
-                            Text(
-                                text = if (isOpen) "Open for customer QR redemptions" else "Paused — hidden from Customer App",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(softTint)
+                                    .border(1.dp, borderColor, RoundedCornerShape(14.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = draftStore.initials(),
+                                    color = brandAccent,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 18.sp
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 3.dp, y = 3.dp)
+                                .clip(CircleShape)
+                                .background(cardBg)
+                                .border(1.dp, borderColor, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PhotoCamera,
+                                contentDescription = "Change Logo",
+                                tint = primaryText,
+                                modifier = Modifier.size(12.dp)
                             )
                         }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = storeName.ifBlank { "My Store" },
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 18.sp,
+                            color = primaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Merchant ID: $merchantCode",
+                            fontSize = 11.5.sp,
+                            lineHeight = 15.sp,
+                            color = mutedText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val liveReady = isProfileComplete && isOpen
+                        val pillBg = when {
+                            liveReady && isDark -> Color(0x3315803D)
+                            liveReady -> Color(0xFFDCFCE7)
+                            isDark -> Color(0x33B45309)
+                            else -> Color(0xFFFEF3C7)
+                        }
+                        val pillFg = when {
+                            liveReady && isDark -> Color(0xFF4ADE80)
+                            liveReady -> Color(0xFF15803D)
+                            isDark -> Color(0xFFFBBF24)
+                            else -> Color(0xFFB45309)
+                        }
+                        val pillLabel = when {
+                            liveReady -> "Live on Customer App"
+                            !isOpen -> "Store Paused"
+                            else -> "Complete GPS & Cover"
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = pillBg
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(pillFg)
+                                )
+                                Text(
+                                    text = pillLabel,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = pillFg,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Switch(
                             checked = isOpen,
                             onCheckedChange = { next ->
@@ -187,574 +396,715 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                             },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = VendorColors.BrandPurple,
+                                checkedTrackColor = brandButton,
                                 uncheckedThumbColor = Color.White,
-                                uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant
+                                uncheckedTrackColor = borderColor,
+                                uncheckedBorderColor = Color.Transparent
                             )
                         )
-                    }
-
-                    // Live Readiness Status Pill
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (isProfileComplete) {
-                            if (isDark) VendorColors.OpenPillBg else Color(0xFFDCFCE7)
-                        } else {
-                            if (isDark) EzeywayColors.DarkSecondaryContainer else VendorColors.PurpleTint
-                        }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isProfileComplete) VendorColors.OpenDotGreen else VendorColors.BrandPurple
-                                    )
-                            )
-                            Text(
-                                text = if (isProfileComplete) "Live on Customer App" else "Complete GPS & Cover to Go Live",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isProfileComplete) {
-                                    if (isDark) Color.White else Color(0xFF15803D)
-                                } else {
-                                    if (isDark) EzeywayColors.DarkPrimary else VendorColors.BrandPurple
-                                }
-                            )
-                        }
+                        Text(
+                            text = "Store Open",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = mutedText,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
 
-            // 2. Storefront Visuals (Logo & Cover Banner)
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            // 2. 3-Tab Segmented Navigation Bar
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = secondaryBg,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Storefront Visuals",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
-                        // Full-width 150.dp height 14.dp rounded dashed cover upload box
-                        Box(
+                    VendorSettingsTab.entries.forEach { tab ->
+                        val selected = activeTab == tab
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) brandButton else Color.Transparent,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(150.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (isDark) EzeywayColors.DarkSurface else VendorColors.Canvas)
-                                .clickable { activeMediaPicker = "cover" },
-                            contentAlignment = Alignment.Center
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .clickable { activeTab = tab }
                         ) {
-                            if (!coverImageUrl.isNullOrBlank()) {
-                                StorePhotoImage(
-                                    imageRef = coverImageUrl,
-                                    fallbackKey = "offer_bakery",
-                                    contentDescription = "Storefront Cover",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = VendorColors.BrandPurple,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(10.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(Icons.Filled.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                                        Text("Edit Cover", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            } else {
-                                val strokeColor = VendorColors.BrandPurple.copy(alpha = 0.5f)
-                                Canvas(modifier = Modifier.fillMaxSize()) {
-                                    drawRoundRect(
-                                        color = strokeColor,
-                                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                                        style = Stroke(
-                                            width = 1.5.dp.toPx(),
-                                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
-                                        )
-                                    )
-                                }
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.AddPhotoAlternate,
-                                        contentDescription = "Upload cover",
-                                        tint = VendorColors.BrandPurple,
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                    Text(
-                                        text = "Upload Storefront Cover Photo",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isDark) EzeywayColors.DarkPrimary else VendorColors.BrandPurple
-                                    )
-                                }
-                            }
-                        }
-
-                        // Overlapping 64.dp Store Logo Avatar (2.dp #5B1EE6 border) + Camera Badge
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .offset(x = 14.dp, y = 20.dp)
-                                .size(68.dp)
-                                .clickable { activeMediaPicker = "logo" }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isDark) EzeywayColors.DarkCard else VendorColors.PurpleTint)
-                                    .border(2.dp, VendorColors.BrandPurple, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (!logoUrl.isNullOrBlank()) {
-                                    StorePhotoImage(
-                                        imageRef = logoUrl,
-                                        fallbackKey = "avatar_bakery",
-                                        contentDescription = "Store Logo",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize().clip(CircleShape)
-                                    )
-                                } else {
-                                    Text(
-                                        text = draftStore.initials(),
-                                        fontSize = 19.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = if (isDark) EzeywayColors.DarkPrimary else VendorColors.BrandPurple
-                                    )
-                                }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .align(Alignment.BottomEnd)
-                                    .clip(CircleShape)
-                                    .background(VendorColors.BrandPurple)
-                                    .border(1.5.dp, Color.White, CircleShape),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.PhotoCamera,
-                                    contentDescription = "Change Logo",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(13.dp)
+                                    imageVector = tab.icon,
+                                    contentDescription = null,
+                                    tint = if (selected) Color.White else mutedText,
+                                    modifier = Modifier.size(14.dp)
                                 )
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = "Tap the banner or logo badge to pick a custom photo or preset.",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // 3. Business Details Card
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Business Details",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    OutlinedTextField(
-                        value = storeName,
-                        onValueChange = { storeName = it },
-                        label = { Text("Business Name") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(listOf(MarketCategory.FOOD_BAKERY, MarketCategory.TEA_COFFEE, MarketCategory.GROCERIES, MarketCategory.FASHION, MarketCategory.SERVICES)) { cat ->
-                            val selected = category == cat
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (selected) {
-                                    if (isDark) EzeywayColors.DarkSecondaryContainer else VendorColors.ChipSelectedTint
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                },
-                                border = BorderStroke(
-                                    width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.outlineVariant
-                                ),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { category = cat }
-                            ) {
+                                Spacer(Modifier.width(4.dp))
                                 Text(
-                                    text = cat.label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) {
-                                        if (isDark) EzeywayColors.DarkPrimary else VendorColors.BrandPurple
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
+                                    text = tab.label,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (selected) Color.White else mutedText,
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
                     }
-
-                    OutlinedTextField(
-                        value = shortDescription,
-                        onValueChange = { shortDescription = it },
-                        label = { Text("Short Store Description") },
-                        minLines = 2,
-                        maxLines = 3,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = phoneNumber,
-                        onValueChange = { phoneNumber = it },
-                        label = { Text("Contact Phone") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
 
-            // 4. GPS Store Locator Card (OyoPasal Style)
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            when (activeTab) {
+                VendorSettingsTab.STOREFRONT -> {
+                    // Card 1: Storefront Visuals (Side-by-side Logo + Cover Banner)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = cardBg,
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = "Store GPS Location",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Button(
-                            onClick = {
-                                if (!fetchingGps) {
-                                    fetchingGps = true
-                                    scope.launch {
-                                        val res = locationProvider.fetchCurrentLocation()
-                                        fetchingGps = false
-                                        res.onSuccess { geo ->
-                                            latitude = geo.latitude
-                                            longitude = geo.longitude
-                                            locality = geo.locality
-                                            district = geo.district
-                                            store.showToast("Pinned ${geo.locality} (${geo.sourceLabel})")
-                                        }.onFailure { err ->
-                                            store.showToast(err.message ?: "Unable to get GPS location")
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Storefront Visuals",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 18.sp,
+                                color = primaryText
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                // Left (~38%): Store Logo
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = canvasBg,
+                                    border = BorderStroke(1.dp, borderColor),
+                                    modifier = Modifier
+                                        .weight(0.38f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable { activeMediaPicker = "logo" }
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        if (!logoUrl.isNullOrBlank()) {
+                                            StorePhotoImage(
+                                                imageRef = logoUrl,
+                                                fallbackKey = "avatar_bakery",
+                                                contentDescription = "Store Logo",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(64.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(64.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(softTint),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = draftStore.initials(),
+                                                    color = brandAccent,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 18.sp
+                                                )
+                                            }
+                                        }
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = cardBg,
+                                            border = BorderStroke(1.dp, borderColor)
+                                        ) {
+                                            Text(
+                                                text = "Change Logo",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = primaryText,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = "Store Logo",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 18.sp,
+                                            color = primaryText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "64x64px view",
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 15.sp,
+                                            color = mutedText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                // Right (~62%): Store Cover Banner
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = canvasBg,
+                                    border = BorderStroke(1.dp, borderColor),
+                                    modifier = Modifier
+                                        .weight(0.62f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable { activeMediaPicker = "cover" }
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(16f / 9f)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(softTint),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (!coverImageUrl.isNullOrBlank()) {
+                                                StorePhotoImage(
+                                                    imageRef = coverImageUrl,
+                                                    fallbackKey = "offer_bakery",
+                                                    contentDescription = "Store Cover Banner",
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Storefront,
+                                                    contentDescription = null,
+                                                    tint = brandAccent.copy(alpha = 0.45f),
+                                                    modifier = Modifier.size(34.dp)
+                                                )
+                                            }
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = Color.White.copy(alpha = 0.94f),
+                                                shadowElevation = 2.dp
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.PhotoCamera,
+                                                        contentDescription = null,
+                                                        tint = Color(0xFF111827),
+                                                        modifier = Modifier.size(13.dp)
+                                                    )
+                                                    Text(
+                                                        text = "Edit Cover",
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = Color(0xFF111827),
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = "Store Cover Banner",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 18.sp,
+                                            color = primaryText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "Tap banner to change photo",
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 15.sp,
+                                            color = mutedText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Card 2: Store Identity
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = cardBg,
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Store Identity",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 18.sp,
+                                color = primaryText
+                            )
+
+                            OutlinedTextField(
+                                value = storeName,
+                                onValueChange = { storeName = it },
+                                label = { Text("Store Name") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = fieldColors,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Categories",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primaryText
+                                )
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(MarketCategory.entries) { cat ->
+                                        val selected = category == cat
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = if (selected) brandButton else secondaryBg,
+                                            border = if (selected) null else BorderStroke(1.dp, borderColor),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .clickable { category = cat }
+                                        ) {
+                                            Text(
+                                                text = cat.label,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (selected) Color.White else primaryText,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                            )
                                         }
                                     }
                                 }
-                            },
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = VendorColors.BrandPurple,
-                                contentColor = Color.White
-                            ),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier.height(36.dp)
-                        ) {
-                            if (fetchingGps) {
-                                CircularProgressIndicator(
-                                    color = Color.White,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Filled.MyLocation,
-                                    contentDescription = "Use Current GPS",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
                             }
-                            Spacer(Modifier.width(6.dp))
-                            Text("Use Current GPS", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
 
-                    // Interactive Map Preview (196.dp height, 14.dp rounded)
-                    OyoPasalMapLocator(
-                        latitude = latitude,
-                        longitude = longitude,
-                        locality = locality,
-                        showReachRing = showReachRing,
-                        onAdjustCoordinates = { newLat, newLng ->
-                            latitude = newLat
-                            longitude = newLng
-                            val (inferredLocality, inferredDistrict) = inferKathmanduArea(newLat, newLng)
-                            locality = inferredLocality
-                            district = inferredDistrict
-                        }
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Preview 3 km customer reach ring",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Switch(
-                            checked = showReachRing,
-                            onCheckedChange = { showReachRing = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = VendorColors.BrandPurple
+                            OutlinedTextField(
+                                value = shortDescription,
+                                onValueChange = { shortDescription = it },
+                                label = { Text("Short Bio / Tagline") },
+                                placeholder = { Text("Describe what your store offers...") },
+                                minLines = 2,
+                                maxLines = 3,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = fieldColors,
+                                modifier = Modifier.fillMaxWidth()
                             )
-                        )
-                    }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            OutlinedTextField(
+                                value = phoneNumber,
+                                onValueChange = { raw -> phoneNumber = raw.filter { it.isDigit() }.take(10) },
+                                label = { Text("Customer Contact Phone") },
+                                leadingIcon = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(start = 12.dp, end = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "+977",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = primaryText
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .width(1.dp)
+                                                .height(20.dp)
+                                                .background(borderColor)
+                                        )
+                                    }
+                                },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = fieldColors,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                VendorSettingsTab.LOCATION_HOURS -> {
+                    // Card 1: Interactive GPS Map Card
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = cardBg,
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (isDark) EzeywayColors.DarkSecondaryContainer else VendorColors.PurpleTint
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.PinDrop,
-                                    contentDescription = null,
-                                    tint = if (isDark) EzeywayColors.DarkPrimary else VendorColors.BrandPurple,
-                                    modifier = Modifier.size(13.dp)
-                                )
                                 Text(
-                                    text = formatLatLng(latitude, longitude),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isDark) EzeywayColors.DarkPrimary else VendorColors.BrandPurple
+                                    text = "Store GPS Location",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
+                                    color = primaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Button(
+                                    onClick = {
+                                        if (!fetchingGps) {
+                                            fetchingGps = true
+                                            scope.launch {
+                                                val res = locationProvider.fetchCurrentLocation()
+                                                fetchingGps = false
+                                                res.onSuccess { geo ->
+                                                    latitude = geo.latitude
+                                                    longitude = geo.longitude
+                                                    locality = geo.locality
+                                                    district = geo.district
+                                                    store.showToast("Pinned ${geo.locality} (${geo.sourceLabel})")
+                                                }.onFailure { err ->
+                                                    store.showToast(err.message ?: "Unable to get GPS location")
+                                                }
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = brandButton,
+                                        contentColor = Color.White
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    if (fetchingGps) {
+                                        CircularProgressIndicator(
+                                            color = Color.White,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Filled.MyLocation,
+                                            contentDescription = "Use Current GPS",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = "Use Current GPS",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+
+                            OyoPasalMapLocator(
+                                latitude = latitude,
+                                longitude = longitude,
+                                locality = locality,
+                                showReachRing = showReachRing,
+                                borderColor = borderColor,
+                                onAdjustCoordinates = { newLat, newLng ->
+                                    latitude = newLat
+                                    longitude = newLng
+                                    val (inferredLocality, inferredDistrict) = inferKathmanduArea(newLat, newLng)
+                                    locality = inferredLocality
+                                    district = inferredDistrict
+                                }
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = softTint
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.PinDrop,
+                                            contentDescription = null,
+                                            tint = brandAccent,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = formatLatLng(latitude, longitude),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = brandAccent
+                                        )
+                                    }
+                                }
+                                if (latitude != null && longitude != null) {
+                                    Text(
+                                        text = "Clear Pin",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = VendorColors.ErrorRed,
+                                        modifier = Modifier.clickable {
+                                            latitude = null
+                                            longitude = null
+                                        }
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "3 km Customer Reach Ring",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = primaryText,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Switch(
+                                    checked = showReachRing,
+                                    onCheckedChange = { showReachRing = it },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = brandButton,
+                                        uncheckedThumbColor = Color.White,
+                                        uncheckedTrackColor = borderColor,
+                                        uncheckedBorderColor = Color.Transparent
+                                    )
                                 )
                             }
                         }
+                    }
 
-                        if (latitude != null && longitude != null) {
+                    // Card 2: Address & Operating Hours
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = cardBg,
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             Text(
-                                text = "Clear Pin",
-                                fontSize = 11.sp,
+                                text = "Address & Operating Hours",
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = VendorColors.ErrorRed,
-                                modifier = Modifier.clickable {
-                                    latitude = null
-                                    longitude = null
+                                lineHeight = 18.sp,
+                                color = primaryText
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = locality,
+                                    onValueChange = { locality = it },
+                                    label = { Text("Locality / Area") },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = fieldColors,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = district,
+                                    onValueChange = { district = it },
+                                    label = { Text("District") },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = fieldColors,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            OutlinedTextField(
+                                value = landmark,
+                                onValueChange = { landmark = it },
+                                label = { Text("Street / Landmark / Floor") },
+                                placeholder = { Text("e.g. Ground Floor, Main Chowk") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = fieldColors,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = openingHours,
+                                onValueChange = { openingHours = it },
+                                label = { Text("Opening Hours") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = fieldColors,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                VendorSettingsTab.ACCOUNT_APP -> {
+                    // Grouped Account & App Card
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = cardBg,
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            VendorAccountRow(
+                                icon = Icons.Outlined.Storefront,
+                                iconTint = brandAccent,
+                                title = "Manage Owned Storefronts",
+                                subtitle = "Switch active store · ${storeName.ifBlank { "My Store" }}",
+                                titleColor = primaryText,
+                                subtitleColor = mutedText,
+                                onClick = { store.navigate(ScreenId.BIZ_MARKETS) }
+                            )
+
+                            VendorAccountRow(
+                                icon = Icons.Outlined.DarkMode,
+                                iconTint = brandAccent,
+                                title = "Dark Mode",
+                                subtitle = "Switch between light & dark merchant surfaces",
+                                titleColor = primaryText,
+                                subtitleColor = mutedText,
+                                trailing = {
+                                    Switch(
+                                        checked = state.darkMode,
+                                        onCheckedChange = { store.toggleDarkMode() },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = Color.White,
+                                            checkedTrackColor = brandButton,
+                                            uncheckedThumbColor = Color.White,
+                                            uncheckedTrackColor = borderColor,
+                                            uncheckedBorderColor = Color.Transparent
+                                        )
+                                    )
+                                },
+                                onClick = { store.toggleDarkMode() }
+                            )
+
+                            VendorAccountRow(
+                                icon = Icons.Outlined.Language,
+                                iconTint = brandAccent,
+                                title = "Language",
+                                subtitle = "Choose interface language",
+                                titleColor = primaryText,
+                                subtitleColor = mutedText,
+                                trailing = {
+                                    VendorCompactEnNpSwitch(
+                                        isNepali = isNepali,
+                                        activeColor = brandAccent,
+                                        inactiveColor = mutedText,
+                                        trackColor = brandButton,
+                                        onToggle = { nextNepali ->
+                                            store.setLanguageRegion(
+                                                if (nextNepali) "नेपाली (Nepali)" else "English (Nepal)"
+                                            )
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    store.setLanguageRegion(
+                                        if (!isNepali) "नेपाली (Nepali)" else "English (Nepal)"
+                                    )
                                 }
                             )
                         }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    // Standalone Sign Out Card
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = cardBg,
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { store.signOut() }
                     ) {
-                        OutlinedTextField(
-                            value = locality,
-                            onValueChange = { locality = it },
-                            label = { Text("Locality / Area") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = fieldColors,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = district,
-                            onValueChange = { district = it },
-                            label = { Text("District") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = fieldColors,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = landmark,
-                        onValueChange = { landmark = it },
-                        label = { Text("Landmark / Floor") },
-                        placeholder = { Text("e.g. Ground Floor, Opp. Mandala Book Point") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            // 5. Save & Go Live CTA (Full-width solid #5B1EE6 stadium pill, 52.dp height)
-            Button(
-                onClick = {
-                    store.saveVendorStoreProfile(
-                        storeName = storeName,
-                        category = category,
-                        shortDescription = shortDescription,
-                        phoneNumber = phoneNumber,
-                        logoUrl = logoUrl,
-                        coverImageUrl = coverImageUrl,
-                        latitude = latitude,
-                        longitude = longitude,
-                        locality = locality,
-                        district = district,
-                        landmark = landmark,
-                        isOpen = isOpen
-                    )
-                },
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = VendorColors.BrandPurple,
-                    contentColor = Color.White
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Icon(Icons.Filled.Publish, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Save & Publish Store Live", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            }
-
-            // Secondary Preferences Card (preserving existing toggles & routes)
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Dark appearance", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Switch(
-                            checked = state.darkMode,
-                            onCheckedChange = { store.toggleDarkMode() },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = VendorColors.BrandPurple
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ExitToApp,
+                                contentDescription = "Sign Out",
+                                tint = brandAccent,
+                                modifier = Modifier.size(22.dp)
                             )
-                        )
-                    }
-
-                    Text("Language & Region", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        regions.forEach { reg ->
-                            val active = state.languageRegion == reg
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (active) VendorColors.ChipSelectedTint else MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(
-                                    width = if (active) 1.5.dp else 1.dp,
-                                    color = if (active) VendorColors.BrandPurple else MaterialTheme.colorScheme.outlineVariant
-                                ),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { store.setLanguageRegion(reg) }
-                            ) {
-                                Text(
-                                    text = reg,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
+                            Text(
+                                text = "Sign Out",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 18.sp,
+                                color = primaryText,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Filled.ChevronRight,
+                                contentDescription = null,
+                                tint = mutedText,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
-                    }
-
-                    OutlinedButton(
-                        onClick = { store.navigate(ScreenId.BIZ_MARKETS) },
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, VendorColors.BrandPurple),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            "Manage Owned Storefronts (${state.markets.count { it.ownedByBusiness }})",
-                            color = VendorColors.BrandPurple,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = { store.signOut() },
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Sign Out")
                     }
                 }
             }
@@ -769,7 +1119,7 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
             onDismissRequest = { activeMediaPicker = null },
             sheetState = sheetState,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = if (isDark) EzeywayColors.DarkCard else Color.White,
+            containerColor = cardBg,
             dragHandle = {
                 Box(
                     modifier = Modifier
@@ -777,7 +1127,7 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                         .width(36.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.outlineVariant)
+                        .background(borderColor)
                 )
             }
         ) {
@@ -789,17 +1139,17 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = if (isCover) "Storefront Cover Photo" else "Store Logo Avatar",
+                    text = if (isCover) "Store Cover Banner" else "Store Logo",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = primaryText
                 )
 
                 Button(
                     onClick = { if (isCover) pickCoverFromDevice() else pickLogoFromDevice() },
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = VendorColors.BrandPurple,
+                        containerColor = brandButton,
                         contentColor = Color.White
                     ),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
@@ -813,7 +1163,7 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                     text = "Or select a storefront preset:",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = mutedText
                 )
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -827,7 +1177,7 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                 .clip(RoundedCornerShape(14.dp))
                                 .border(
                                     width = if (active) 2.dp else 1.dp,
-                                    color = if (active) VendorColors.BrandPurple else MaterialTheme.colorScheme.outlineVariant,
+                                    color = if (active) brandAccent else borderColor,
                                     shape = RoundedCornerShape(14.dp)
                                 )
                                 .clickable {
@@ -849,6 +1199,7 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                 text = preset.label,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                color = primaryText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -874,11 +1225,118 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                         )
                     }
                     TextButton(onClick = { activeMediaPicker = null }) {
-                        Text("Close", color = VendorColors.BrandPurple, fontWeight = FontWeight.Bold)
+                        Text("Close", color = brandAccent, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VendorAccountRow(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    titleColor: Color,
+    subtitleColor: Color,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(22.dp)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = 18.sp,
+                color = titleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+                color = subtitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (trailing != null) {
+            trailing()
+        } else {
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = subtitleColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun VendorCompactEnNpSwitch(
+    isNepali: Boolean,
+    activeColor: Color,
+    inactiveColor: Color,
+    trackColor: Color,
+    onToggle: (Boolean) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "EN",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (!isNepali) activeColor else inactiveColor,
+            modifier = Modifier.clickable { onToggle(false) }
+        )
+        Box(
+            modifier = Modifier
+                .width(38.dp)
+                .height(22.dp)
+                .clip(RoundedCornerShape(50))
+                .background(trackColor)
+                .clickable { onToggle(!isNepali) }
+                .padding(2.dp),
+            contentAlignment = if (isNepali) Alignment.CenterEnd else Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+            )
+        }
+        Text(
+            text = "NP",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (isNepali) activeColor else inactiveColor,
+            modifier = Modifier.clickable { onToggle(true) }
+        )
     }
 }
 
@@ -888,6 +1346,7 @@ private fun OyoPasalMapLocator(
     longitude: Double?,
     locality: String,
     showReachRing: Boolean,
+    borderColor: Color,
     onAdjustCoordinates: (Double, Double) -> Unit
 ) {
     val activeLat = latitude ?: 27.7154
@@ -898,7 +1357,7 @@ private fun OyoPasalMapLocator(
             .fillMaxWidth()
             .height(206.dp)
             .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
     ) {
         RealStreetMapView(
             centerLat = activeLat,

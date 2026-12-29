@@ -1,5 +1,6 @@
 package com.ezeyway.vendor.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,6 +26,7 @@ import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.theme.VendorColors
+import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
 
 private data class VendorNavTab(
     val id: ScreenId,
@@ -41,6 +44,8 @@ fun VendorShell(
     store: EzeywayStore,
     activeTab: ScreenId,
     onOpenScanner: () -> Unit,
+    customTopBar: (@Composable (onOpenNotifications: () -> Unit, hasUnread: Boolean) -> Unit)? = null,
+    bottomStickyBar: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     val state = store.state
@@ -90,109 +95,93 @@ fun VendorShell(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = VendorColors.BrandPurple, contentColor = Color.White) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .heightIn(min = 60.dp)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "EZEYWAY",
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 17.sp,
-                        letterSpacing = 0.6.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.clickable { store.navigate(ScreenId.BIZ_INSIGHTS) }
-                    )
-
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        Row(
+            if (customTopBar != null) {
+                customTopBar(
+                    {
+                        hasUnreadNotifications = false
+                        showNotifications = true
+                    },
+                    hasUnreadNotifications
+                )
+            } else {
+            val isDark = state.darkMode
+            val headerBg = if (isDark) EzeywayColors.DarkCard else Color.White
+            val headerIconTint = if (isDark) EzeywayColors.DarkOnSurface else EzeywayColors.OnSurfaceLight
+            val brandAccent = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+            val circleBg = if (isDark) EzeywayColors.DarkOutlineVariant else EzeywayColors.SurfaceLowLight
+            Surface(color = headerBg, contentColor = headerIconTint) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .heightIn(min = 42.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.16f))
-                                .clickable { districtMenuOpen = true }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                .weight(1f)
+                                .clickable { store.navigate(ScreenId.BIZ_INSIGHTS) },
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.LocationOn,
-                                contentDescription = "Store district",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = biz.district.ifBlank { "Kathmandu" },
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = "Change store district",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
+                            Image(
+                                painter = ezeywayPhotoPainter("ezeyway_title_logo"),
+                                contentDescription = "EZEYWAY",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.height(44.dp)
                             )
                         }
 
-                        DropdownMenu(
-                            expanded = districtMenuOpen,
-                            onDismissRequest = { districtMenuOpen = false }
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(circleBg)
+                                .clickable {
+                                    hasUnreadNotifications = false
+                                    showNotifications = true
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            districts.forEach { d ->
-                                DropdownMenuItem(
-                                    text = { Text(d, fontWeight = if (d == biz.district) FontWeight.Bold else FontWeight.Normal) },
-                                    onClick = {
-                                        store.updateBusinessSettings(
-                                            requireQr = biz.requireQrForReview,
-                                            alerts = biz.instantReviewAlerts,
-                                            district = d
-                                        )
-                                        districtMenuOpen = false
-                                    }
+                            Icon(
+                                imageVector = Icons.Outlined.Notifications,
+                                contentDescription = "Notifications",
+                                tint = headerIconTint,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            if (hasUnreadNotifications) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = (-7).dp, y = 7.dp)
+                                        .clip(CircleShape)
+                                        .background(VendorColors.ErrorRed)
+                                        .border(1.5.dp, circleBg, CircleShape)
                                 )
                             }
                         }
-                    }
 
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .clickable {
-                                hasUnreadNotifications = false
-                                showNotifications = true
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Notifications,
-                            contentDescription = "Notifications",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        if (hasUnreadNotifications && activeTab == ScreenId.BIZ_INSIGHTS) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = (-10).dp, y = 10.dp)
-                                    .clip(CircleShape)
-                                    .background(VendorColors.ErrorRed)
-                                    .border(1.5.dp, VendorColors.BrandPurple, CircleShape)
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(circleBg)
+                                .clickable { store.navigate(ScreenId.BIZ_PROFILE) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AccountCircle,
+                                contentDescription = "Store Settings",
+                                tint = headerIconTint,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 }
+            }
             }
         },
         bottomBar = {
@@ -202,6 +191,9 @@ fun VendorShell(
                     .background(if (state.darkMode) EzeywayColors.DarkCard else VendorColors.CardWhite)
                     .navigationBarsPadding()
             ) {
+                if (bottomStickyBar != null) {
+                    bottomStickyBar()
+                }
                 HorizontalDivider(
                     thickness = 1.dp,
                     color = if (state.darkMode) EzeywayColors.DarkOutlineVariant else VendorColors.NavDivider

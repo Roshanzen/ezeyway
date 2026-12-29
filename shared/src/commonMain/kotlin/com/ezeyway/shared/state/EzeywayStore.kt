@@ -19,6 +19,7 @@ import com.ezeyway.shared.network.ApiAuthSession
 import com.ezeyway.shared.network.EzeywayApiConfig
 import com.ezeyway.shared.network.MarketplaceApi
 import com.ezeyway.shared.network.RemoteOfferDto
+import com.ezeyway.shared.network.RemoteVoucherDto
 import com.ezeyway.shared.phase1.buildWhatsAppOfferMessage
 import com.ezeyway.shared.platform.CachedUserGeo
 import com.ezeyway.shared.platform.FavouriteStoreCache
@@ -106,9 +107,9 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         scheduleLabel = ro.distanceLabel?.let { "$it · 10 min pickup" } ?: "Live now",
         validUntil = "Active in Django DB",
         rating = 0.0,
-        reviewCount = 0,
-        likes = 0,
-        likedByUser = false,
+        reviewCount = ro.reviewsCount,
+        likes = ro.likesCount,
+        likedByUser = ro.likedByUser,
         savedByUser = false,
         claimedCount = 0,
         scansToday = 0,
@@ -141,6 +142,10 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
                         id = remoteStore.id,
                         storeName = remoteStore.name.ifBlank { state.vendorStore.storeName },
                         category = remoteStore.category.ifBlank { cat.label },
+                        shortDescription = remoteStore.description.ifBlank { state.vendorStore.shortDescription },
+                        phoneNumber = remoteStore.phoneNumber.ifBlank { state.vendorStore.phoneNumber },
+                        logoUrl = remoteStore.logoUrl ?: state.vendorStore.logoUrl,
+                        coverImageUrl = remoteStore.coverImageUrl ?: state.vendorStore.coverImageUrl,
                         locality = remoteStore.locality.ifBlank { state.vendorStore.locality },
                         district = remoteStore.district.ifBlank { state.vendorStore.district },
                         latitude = remoteStore.latitude ?: state.vendorStore.latitude,
@@ -231,12 +236,20 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
                     } else 0.0,
                     etaMinutes = 8,
                     verified = true,
-                    photoKey = if (cat == MarketCategory.TEA_COFFEE) "offer_tea" else "offer_bakery",
+                    photoKey = when (cat) {
+                        MarketCategory.TEA_COFFEE -> "offer_tea"
+                        MarketCategory.GROCERIES -> "offer_grocery"
+                        MarketCategory.FASHION -> "offer_fashion"
+                        MarketCategory.SERVICES, MarketCategory.BOOKS_STATIONERY -> "offer_service"
+                        MarketCategory.FOOD_BAKERY -> "offer_bakery"
+                    },
+                    logoUrl = rs.logoUrl,
+                    coverImageUrl = rs.coverImageUrl,
                     opens = "08:00 AM",
                     closes = "08:00 PM",
                     badge = "LIVE",
-                    rating = 4.8,
-                    reviewCount = 0,
+                    rating = rs.rating,
+                    reviewCount = rs.reviewsCount,
                     ownedByBusiness = false,
                     highlightDeal = "Live Flash Deals",
                     latitude = rs.latitude,
@@ -252,7 +265,27 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
             nextOffers = remoteOffers.map { ro -> mapRemoteOfferToOffer(ro) }
         }
 
-        state = state.copy(markets = nextMarkets, offers = nextOffers)
+        var nextReviews = state.reviews
+        marketplaceApi.fetchReviews().onSuccess { remoteReviews ->
+            nextReviews = remoteReviews.map { rr ->
+                Review(
+                    id = rr.id,
+                    offerId = rr.offerId.ifBlank { nextOffers.firstOrNull { it.marketId == rr.storeId }?.id.orEmpty() },
+                    marketId = rr.storeId,
+                    authorName = rr.customerName.ifBlank { "Customer" },
+                    authorHandle = "@customer",
+                    rating = rr.rating.coerceIn(1, 5),
+                    tags = listOf("Verified QR"),
+                    text = rr.comment,
+                    qrCode = rr.qrToken,
+                    timeAgo = rr.createdAt.take(10).ifBlank { "Verified" },
+                    businessReply = rr.merchantReply,
+                    repliedAt = if (rr.merchantReply != null) "Replied" else null
+                )
+            }
+        }
+
+        state = state.copy(markets = nextMarkets, offers = nextOffers, reviews = nextReviews)
     }
 
     var gpsBannerMessage by mutableStateOf<String?>(null)
@@ -561,6 +594,7 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         }
         val cleanHandle = "@" + cleanName.lowercase().replace(Regex("[^a-z0-9]"), "").take(16)
         val photoKey = when (category) {
+            MarketCategory.BOOKS_STATIONERY -> "offer_service"
             MarketCategory.FOOD_BAKERY -> "avatar_bakery"
             MarketCategory.TEA_COFFEE -> "avatar_tea"
             MarketCategory.GROCERIES -> "offer_grocery"
@@ -632,6 +666,26 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         val clean = district.trim().ifEmpty { "Kathmandu" }
         state = state.copy(user = state.user.copy(district = clean))
         showToast("Location set to $clean")
+    }
+
+    suspend fun verifyVoucherInBackend(rawCode: String): Result<RemoteVoucherDto> {
+        val cleaned = rawCode.trim().removePrefix("QR").trim().removePrefix("#").trim().uppercase()
+        if (cleaned.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Enter a voucher code (e.g. EZV-...)."))
+        }
+        return marketplaceApi.verifyVoucherQr(cleaned).onSuccess { redeemed ->
+            state = state.copy(
+                offers = state.offers.map { offer ->
+                    if (offer.id == redeemed.offerId) {
+                        offer.copy(scansToday = offer.scansToday + 1)
+                    } else offer
+                }
+            )
+            syncWithBackend()
+            showToast("Redeemed ${redeemed.qrToken} for ${redeemed.offerTitle}!")
+        }.onFailure { err ->
+            showToast(err.message ?: "QR verification failed.")
+        }
     }
 
     fun verifyMerchantQr(rawCode: String): Offer? {
@@ -722,6 +776,23 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         )
     }
 
+    suspend fun toggleLikeInBackend(offerId: String) {
+        toggleLike(offerId)
+        if (!state.isAuthenticated) return
+        marketplaceApi.toggleOfferLike(offerId).onSuccess { (liked, count) ->
+            state = state.copy(
+                offers = state.offers.map { offer ->
+                    if (offer.id == offerId) offer.copy(likedByUser = liked, likes = count)
+                    else offer
+                }
+            )
+        }.onFailure { err ->
+            // Revert optimistic toggle if backend rejected it
+            toggleLike(offerId)
+            showToast(err.message ?: "Unable to update like.")
+        }
+    }
+
     fun toggleSave(offerId: String) {
         var nowSaved = false
         state = state.copy(
@@ -753,6 +824,57 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         showToast("Comment posted")
     }
 
+    suspend fun loadOfferCommentsFromBackend(offerId: String) {
+        marketplaceApi.fetchOfferComments(offerId).onSuccess { remoteComments ->
+            val mapped = remoteComments.map { rc ->
+                OfferComment(
+                    id = rc.id,
+                    author = rc.authorName,
+                    text = rc.text,
+                    createdAt = rc.createdAt.take(10).ifBlank { "Today" }
+                )
+            }
+            state = state.copy(
+                offers = state.offers.map { offer ->
+                    if (offer.id == offerId) offer.copy(comments = mapped) else offer
+                }
+            )
+        }
+    }
+
+    suspend fun addCommentInBackend(offerId: String, text: String, rating: Int = 5): Result<OfferComment> {
+        val clean = text.trim()
+        if (clean.isEmpty()) return Result.failure(IllegalArgumentException("Comment cannot be empty."))
+        if (!state.isAuthenticated) {
+            addComment(offerId, clean)
+            return Result.success(
+                OfferComment(id = "local", author = state.user.name, text = clean, createdAt = "Just now")
+            )
+        }
+        return marketplaceApi.postOfferComment(offerId, clean, rating).map { rc ->
+            val created = OfferComment(
+                id = rc.id,
+                author = rc.authorName,
+                text = rc.text,
+                createdAt = "Just now"
+            )
+            state = state.copy(
+                offers = state.offers.map { offer ->
+                    if (offer.id == offerId) {
+                        offer.copy(
+                            comments = listOf(created) + offer.comments.filterNot { it.id == created.id },
+                            reviewCount = offer.reviewCount + 1
+                        )
+                    } else offer
+                }
+            )
+            showToast("Review posted to backend!")
+            created
+        }.onFailure { err ->
+            showToast(err.message ?: "Unable to post review.")
+        }
+    }
+
     fun claimOffer(offerId: String) {
         state = state.copy(
             offers = state.offers.map { offer ->
@@ -765,6 +887,29 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
             }
         )
         showToast("Offer pass claimed!")
+    }
+
+    suspend fun claimOfferInBackend(offerId: String) {
+        if (!state.isAuthenticated) {
+            claimOffer(offerId)
+            return
+        }
+        marketplaceApi.claimVoucher(offerId).onSuccess { voucher ->
+            state = state.copy(
+                offers = state.offers.map { offer ->
+                    if (offer.id != offerId) offer
+                    else offer.copy(
+                        claimedByUser = true,
+                        qrCode = voucher.qrToken.ifBlank { offer.qrCode },
+                        claimedCount = offer.claimedCount + 1,
+                        stockRemaining = offer.stockRemaining?.let { (it - 1).coerceAtLeast(0) }
+                    )
+                }
+            )
+            showToast("QR voucher claimed!")
+        }.onFailure {
+            claimOffer(offerId)
+        }
     }
 
     fun addStamp() {
@@ -1004,6 +1149,7 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
         val editingId = state.editingMarketId
         val cleanDistrict = address.trim().split(",").lastOrNull()?.trim().orEmpty().ifEmpty { "Kathmandu" }
         val photoKey = when (category) {
+            MarketCategory.BOOKS_STATIONERY -> "offer_service"
             MarketCategory.FOOD_BAKERY -> "avatar_bakery"
             MarketCategory.TEA_COFFEE -> "avatar_tea"
             MarketCategory.GROCERIES -> "offer_grocery"
