@@ -26,6 +26,7 @@ import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.theme.VendorColors
+import com.ezeyway.shared.ui.components.EzeywayHeaderLogo
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
 
 private data class VendorNavTab(
@@ -106,80 +107,83 @@ fun VendorShell(
             } else {
             val isDark = state.darkMode
             val headerBg = if (isDark) EzeywayColors.DarkCard else Color.White
-            val headerIconTint = if (isDark) EzeywayColors.DarkOnSurface else EzeywayColors.OnSurfaceLight
-            val brandAccent = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+            val headerIconTint = if (isDark) Color.White else Color(0xFF374151)
             val circleBg = if (isDark) EzeywayColors.DarkOutlineVariant else EzeywayColors.SurfaceLowLight
             Surface(color = headerBg, contentColor = headerIconTint) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { store.navigate(ScreenId.BIZ_INSIGHTS) },
-                            contentAlignment = Alignment.CenterStart
+                        val isCompact = maxWidth < 380.dp
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Image(
-                                painter = ezeywayPhotoPainter("ezeyway_title_logo"),
-                                contentDescription = "EZEYWAY",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.height(44.dp)
+                            EzeywayHeaderLogo(
+                                isDark = isDark,
+                                isCompact = isCompact,
+                                onClick = { store.navigate(ScreenId.BIZ_INSIGHTS) },
+                                modifier = Modifier.weight(1f, fill = false)
                             )
-                        }
 
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(circleBg)
-                                .clickable {
-                                    hasUnreadNotifications = false
-                                    showNotifications = true
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Notifications,
-                                contentDescription = "Notifications",
-                                tint = headerIconTint,
-                                modifier = Modifier.size(19.dp)
-                            )
-                            if (hasUnreadNotifications) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(8.dp)
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = (-7).dp, y = 7.dp)
+                                        .size(48.dp)
                                         .clip(CircleShape)
-                                        .background(VendorColors.ErrorRed)
-                                        .border(1.5.dp, circleBg, CircleShape)
-                                )
+                                        .clickable {
+                                            hasUnreadNotifications = false
+                                            showNotifications = true
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Notifications,
+                                        contentDescription = "Notifications",
+                                        tint = headerIconTint,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    if (hasUnreadNotifications) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(9.dp)
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = (-10).dp, y = 10.dp)
+                                                .clip(CircleShape)
+                                                .background(VendorColors.ErrorRed)
+                                                .border(1.5.dp, headerBg, CircleShape)
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .clickable { store.navigate(ScreenId.BIZ_PROFILE) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AccountCircle,
+                                        contentDescription = "Store Settings",
+                                        tint = headerIconTint,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                             }
                         }
-
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(circleBg)
-                                .clickable { store.navigate(ScreenId.BIZ_PROFILE) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AccountCircle,
-                                contentDescription = "Store Settings",
-                                tint = headerIconTint,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
                     }
-                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = if (isDark) EzeywayColors.DarkOutlineVariant else Color(0xFFE5E7EB)
+                    )
                 }
             }
             }

@@ -174,7 +174,18 @@ fun UserDiscoverScreen(
                         store.setUserOrdering(if (state.userOrdering == "distance") "popularity" else "distance")
                     },
                     onToggleMapView = { isMapView = it },
-                    onOpenReel = { voucherOffer = it }
+                    onOpenReel = { offer ->
+                        val expired = ((offer.countdownSeconds ?: 7200) - elapsedSeconds) <= 0 ||
+                            offer.validUntil.contains("expired", ignoreCase = true)
+                        if (expired || offer.claimedByUser) {
+                            voucherOffer = offer
+                        } else {
+                            scope.launch {
+                                store.claimOfferInBackend(offer.id)
+                                voucherOffer = store.getOffer(offer.id) ?: offer
+                            }
+                        }
+                    }
                 )
             }
 
@@ -231,9 +242,15 @@ fun UserDiscoverScreen(
                             onToggleSave = { store.toggleSave(offer.id) },
                             onOpenDetails = { store.openOfferDetail(offer.id) },
                             onClaimGetQr = {
-                                scope.launch {
-                                    store.claimOfferInBackend(offer.id)
-                                    voucherOffer = store.getOffer(offer.id) ?: offer
+                                val expired = ((offer.countdownSeconds ?: 7200) - elapsedSeconds) <= 0 ||
+                                    offer.validUntil.contains("expired", ignoreCase = true)
+                                if (expired || offer.claimedByUser) {
+                                    voucherOffer = offer
+                                } else {
+                                    scope.launch {
+                                        store.claimOfferInBackend(offer.id)
+                                        voucherOffer = store.getOffer(offer.id) ?: offer
+                                    }
                                 }
                             }
                         )
@@ -297,16 +314,32 @@ fun UserDiscoverScreen(
                         Text(
                             text = "Counter QR Voucher",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp,
+                            fontSize = 18.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = market?.name ?: "Local Store",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = market?.name ?: "Local Store",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (market?.verified != false) {
+                                Icon(
+                                    imageVector = Icons.Filled.Verified,
+                                    contentDescription = "Verified",
+                                    tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
                     }
                 }
+
+                val rawRemaining = (currentOffer.countdownSeconds ?: 7200) - elapsedSeconds
+                val isOfferExpired = rawRemaining <= 0 || currentOffer.validUntil.contains("expired", ignoreCase = true)
 
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -314,40 +347,103 @@ fun UserDiscoverScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    if (isOfferExpired) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Timer,
+                                contentDescription = null,
+                                tint = EzeywayColors.Accent,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Text(
+                                text = "Offer ended",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "This flash offer has expired and can no longer be redeemed.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                    val remainingSecs = rawRemaining.coerceAtLeast(1)
+                    val cdHrs = remainingSecs / 3600
+                    val cdMins = (remainingSecs % 3600) / 60
+                    val cdSecs = remainingSecs % 60
+                    val expiryCountdown = "Ends in ${cdHrs.toString().padStart(2, '0')}:${cdMins.toString().padStart(2, '0')}:${cdSecs.toString().padStart(2, '0')}"
+                    val qrPillLabel = if (currentOffer.qrCode.startsWith("QR", ignoreCase = true)) currentOffer.qrCode else "QR ${currentOffer.qrCode}"
+
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            EzeywayQrCodeView(
+                                payload = currentOffer.qrCode,
+                                moduleColor = Color.Black,
+                                backgroundColor = Color.White,
+                                modifier = Modifier
+                                    .padding(14.dp)
+                                    .size(200.dp)
+                            )
+                        }
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
                         ) {
                             Text(
-                                text = currentOffer.qrCode,
+                                text = qrPillLabel,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 14.sp,
+                                fontSize = 13.5.sp,
                                 color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                             )
                         }
-                        EzeywayQrCodeView(
-                            payload = currentOffer.qrCode,
-                            modifier = Modifier.size(150.dp)
-                        )
                         Text(
                             text = currentOffer.title,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = currentOffer.priceCurrent ?: currentOffer.badgeLabel,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = EzeywayColors.Accent
+                            )
+                            Text("·", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                text = expiryCountdown,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+                            )
+                        }
                         Text(
-                            text = "Show at counter to redeem ${currentOffer.priceCurrent ?: currentOffer.badgeLabel}",
+                            text = "Show this QR at counter",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
                     }
                 }
 
@@ -356,18 +452,29 @@ fun UserDiscoverScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = { voucherOffer = null }) {
+                    OutlinedButton(
+                        onClick = { voucherOffer = null },
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.height(48.dp)
+                    ) {
                         Text(
-                            text = "Done",
-                            color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            fontWeight = FontWeight.Bold
+                            text = "Close",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp
                         )
                     }
                     Button(
                         onClick = {
-                            val id = currentOffer.id
-                            voucherOffer = null
-                            store.navigate(ScreenId.QR_REVIEW, offerId = id)
+                            if (market != null) {
+                                voucherOffer = null
+                                directionsTarget = market to currentOffer
+                            } else {
+                                val id = currentOffer.id
+                                voucherOffer = null
+                                store.navigate(ScreenId.QR_REVIEW, offerId = id)
+                            }
                         },
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
@@ -376,9 +483,16 @@ fun UserDiscoverScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .height(48.dp)
                     ) {
-                        Text("Scan & Review", fontWeight = FontWeight.Bold)
+                        Icon(
+                            imageVector = Icons.Filled.Directions,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Get Directions", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
                     }
                 }
             }
@@ -491,7 +605,22 @@ fun UserDiscoverScreen(
             userLng = state.userLongitude,
             userAreaLabel = state.userAreaLabel,
             isDark = isDark,
-            onOpenOffer = { store.openOfferDetail(it) },
+            hasUserLocation = !state.isUsingFallbackGps && !(state.userLatitude == 0.0 && state.userLongitude == 0.0),
+            onOpenOffer = { offerId ->
+                val target = store.getOffer(offerId)
+                if (target != null) {
+                    val expired = ((target.countdownSeconds ?: 7200) - elapsedSeconds) <= 0 ||
+                        target.validUntil.contains("expired", ignoreCase = true)
+                    if (expired || target.claimedByUser) {
+                        voucherOffer = target
+                    } else {
+                        scope.launch {
+                            store.claimOfferInBackend(target.id)
+                            voucherOffer = store.getOffer(target.id) ?: target
+                        }
+                    }
+                }
+            },
             onDismiss = { directionsTarget = null }
         )
     }
@@ -764,10 +893,12 @@ private fun OfferStoryReels(
                                 .background(MaterialTheme.colorScheme.surface)
                                 .padding(2.dp)
                         ) {
-                            val logoRef = market?.logoUrl
-                            if (!logoRef.isNullOrBlank()) {
+                            val reelPhotoRef = offer.imageUrl?.takeIf { it.isNotBlank() }
+                                ?: offer.photoKey.takeIf { it.isNotBlank() }
+                                ?: market?.logoUrl
+                            if (!reelPhotoRef.isNullOrBlank()) {
                                 StorePhotoImage(
-                                    imageRef = logoRef,
+                                    imageRef = reelPhotoRef,
                                     fallbackKey = offer.photoKey,
                                     contentDescription = offer.title,
                                     contentScale = ContentScale.Crop,
@@ -965,7 +1096,7 @@ private fun EditorialOfferCard(
                             text = market?.toVendorStore()?.initials() ?: "EZ",
                             color = Color.White,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 13.sp
+                            fontSize = 16.sp
                         )
                     }
                 }
@@ -1080,6 +1211,7 @@ private fun EditorialOfferCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(230.dp)
+                .clickable(onClick = onClaimGetQr)
         ) {
             StorePhotoImage(
                 imageRef = offer.imageUrl ?: market?.coverImageUrl,

@@ -410,10 +410,17 @@ actual fun RealStreetMapView(
     }
 }
 
-actual fun openGoogleMapsDirections(latitude: Double, longitude: Double) {
+actual fun openGoogleMapsDirections(
+    latitude: Double,
+    longitude: Double,
+    originLat: Double?,
+    originLng: Double?,
+    travelMode: String
+) {
     if (Desktop.isDesktopSupported()) {
         runCatching {
-            Desktop.getDesktop().browse(URI("https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude"))
+            val originPart = if (originLat != null && originLng != null) "&origin=$originLat,$originLng" else ""
+            Desktop.getDesktop().browse(URI("https://www.google.com/maps/dir/?api=1$originPart&destination=$latitude,$longitude&travelmode=$travelMode"))
         }
     }
 }

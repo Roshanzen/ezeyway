@@ -35,6 +35,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone_e164 = models.CharField(max_length=20, unique=True, db_index=True)
     phone_verified = models.BooleanField(default=False)
     full_name = models.CharField(max_length=120, blank=True, default="")
+    username = models.CharField(max_length=60, blank=True, default="")
+    avatar_url = models.CharField(max_length=500, blank=True, default="")
     email = models.EmailField(blank=True, default="")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)

@@ -6,6 +6,7 @@ import com.ezeyway.shared.generated.resources.Res
 import com.ezeyway.shared.generated.resources.avatar_bakery
 import com.ezeyway.shared.generated.resources.avatar_tea
 import com.ezeyway.shared.generated.resources.avatar_user
+import com.ezeyway.shared.generated.resources.ezeyway_logo_icon
 import com.ezeyway.shared.generated.resources.ezeyway_title_logo
 import com.ezeyway.shared.generated.resources.offer_bakery
 import com.ezeyway.shared.generated.resources.offer_fashion
@@ -27,6 +28,7 @@ fun ezeywayPhotoPainter(photoKey: String): Painter {
         "avatar_bakery" -> Res.drawable.avatar_bakery
         "avatar_tea" -> Res.drawable.avatar_tea
         "avatar_user" -> Res.drawable.avatar_user
+        "ezeyway_logo_icon" -> Res.drawable.ezeyway_logo_icon
         "ezeyway_title_logo" -> Res.drawable.ezeyway_title_logo
         else -> Res.drawable.offer_bakery
     }

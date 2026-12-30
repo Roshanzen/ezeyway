@@ -420,6 +420,12 @@ class MeView(APIView):
         )
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    def put(self, request):
+        return self.patch(request)
+
+    def post(self, request):
+        return self.patch(request)
+
 
 class MeAppsView(APIView):
     permission_classes = [IsAuthenticated]

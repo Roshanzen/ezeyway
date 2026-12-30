@@ -61,8 +61,8 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
             if (hasVendorProfile) {
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, VendorColors.CardBorder),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -73,17 +73,17 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
                             text = "Application Under Review",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = VendorColors.TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Vendor ID: ${state.user.vendorId}",
                             fontSize = 13.sp,
-                            color = VendorColors.TextSecondary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = "Current Status: $vendorStatus. Your merchant account must be approved by an EZEYWAY administrator before publishing offers or scanning QR vouchers.",
                             fontSize = 13.sp,
-                            color = VendorColors.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 19.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
@@ -118,8 +118,8 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
             } else {
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, VendorColors.CardBorder),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

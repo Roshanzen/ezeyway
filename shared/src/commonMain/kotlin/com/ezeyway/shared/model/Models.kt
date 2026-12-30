@@ -230,8 +230,18 @@ data class UserProfile(
     val countryCode: String,
     val phone: String,
     val mpin: String,
-    val verified: Boolean = true
-)
+    val verified: Boolean = true,
+    val avatarUrl: String? = null
+) {
+    fun initials(): String {
+        val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        return when {
+            parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase()
+            parts.size == 1 -> parts[0].take(2).uppercase()
+            else -> "EZ"
+        }
+    }
+}
 
 data class BusinessSettings(
     val businessName: String,

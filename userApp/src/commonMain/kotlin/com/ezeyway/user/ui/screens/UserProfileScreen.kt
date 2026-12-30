@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,18 +17,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Loyalty
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,7 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,11 +52,14 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.network.RemoteVoucherDto
 import com.ezeyway.shared.platform.StorePhotoImage
+import com.ezeyway.shared.platform.decodeLocalImageBitmap
+import com.ezeyway.shared.platform.processAndCropProfileImage
+import com.ezeyway.shared.platform.rememberProfileMediaPicker
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
-import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
 import com.ezeyway.user.ui.components.UserShell
+import kotlinx.coroutines.launch
 
 private val AccountPurple = EzeywayColors.BrandPurple
 private val AccountPurpleSoft = EzeywayColors.SecondaryContainerLight
@@ -78,6 +89,35 @@ fun UserProfileScreen(
     var showRateAppDialog by remember { mutableStateOf(false) }
     var appStarRating by remember { mutableStateOf(5) }
     var appFeedbackNote by remember { mutableStateOf("") }
+    var showPhotoOptionsSheet by remember { mutableStateOf(false) }
+    var pendingCropUri by remember { mutableStateOf<String?>(null) }
+    var cropZoom by remember { mutableStateOf(1f) }
+    var cropRotation by remember { mutableStateOf(0f) }
+    var cropOffsetX by remember { mutableStateOf(0f) }
+    var cropOffsetY by remember { mutableStateOf(0f) }
+    var isUploadingAvatar by remember { mutableStateOf(false) }
+    var avatarUploadError by remember { mutableStateOf<String?>(null) }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
+    var editNameDraft by remember(state.user.name) { mutableStateOf(if (state.user.name.startsWith("+")) "" else state.user.name) }
+    var editHandleDraft by remember(state.user.handle) { mutableStateOf(state.user.handle.removePrefix("@")) }
+    var isSavingProfile by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+    val mediaPicker = rememberProfileMediaPicker(
+        onPicked = { pickedRef ->
+            showPhotoOptionsSheet = false
+            cropZoom = 1f
+            cropRotation = 0f
+            cropOffsetX = 0f
+            cropOffsetY = 0f
+            avatarUploadError = null
+            pendingCropUri = pickedRef
+        },
+        onPermissionDenied = { msg ->
+            showPhotoOptionsSheet = false
+            store.showToast(msg)
+        }
+    )
 
     val isNepali = state.languageRegion.contains("Nepali", ignoreCase = true) ||
         state.languageRegion.contains("नेपाली")
@@ -187,112 +227,148 @@ fun UserProfileScreen(
         ) {
             // User Details Card
             item {
+                val displayName = state.user.name.takeIf { it.isNotBlank() && !it.startsWith("+") } ?: "Add your name"
+                val cleanPhoneDigits = state.user.phone.filter { it.isDigit() }.let {
+                    if (it.startsWith("977") && it.length > 10) it.removePrefix("977") else it
+                }
+                val formattedPhone = "${state.user.countryCode.ifBlank { "+977" }} ${cleanPhoneDigits.ifBlank { state.user.phone }}"
+                val handlePart = state.user.handle.takeIf { it.isNotBlank() && !it.startsWith("@977") } ?: formattedPhone
+                val locationPart = state.userAreaLabel.ifBlank { state.user.district }
+
                 AccountGroupCard(cardBg = cardBg, borderColor = dividerColor) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Image(
-                            painter = ezeywayPhotoPainter("avatar_user"),
-                            contentDescription = state.user.name,
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
-                                .size(50.dp)
-                                .clip(CircleShape)
-                                .border(2.dp, AccountPurple, CircleShape)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                .size(60.dp)
+                                .clickable { showPhotoOptionsSheet = true }
                         ) {
-                            Text(
-                                text = state.user.name.ifBlank { "Ezeyway User" },
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = 18.sp,
-                                color = titleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${state.user.handle} · ${state.userAreaLabel.ifBlank { state.user.district }}",
-                                fontSize = 11.5.sp,
-                                lineHeight = 15.sp,
-                                color = subtitleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${state.user.countryCode} ${state.user.phone}",
-                                fontSize = 11.5.sp,
-                                lineHeight = 15.sp,
-                                color = subtitleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (isDark) Color(0x3315803D) else Color(0xFFDCFCE7)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
+                            val avatarUrl = state.user.avatarUrl?.takeIf { it.isNotBlank() }
+                            if (avatarUrl != null) {
+                                StorePhotoImage(
+                                    imageRef = avatarUrl,
+                                    fallbackKey = "",
+                                    contentDescription = displayName,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                        .border(2.dp, AccountPurple, CircleShape)
+                                )
+                            } else {
                                 Box(
                                     modifier = Modifier
-                                        .size(6.dp)
+                                        .fillMaxSize()
                                         .clip(CircleShape)
-                                        .background(if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D))
-                                )
-                                Text(
-                                    text = "Verified",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
-                                    maxLines = 1,
-                                    softWrap = false
+                                        .background(AccountPurple),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = state.user.initials(),
+                                        color = Color.White,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .align(Alignment.BottomEnd)
+                                    .clip(CircleShape)
+                                    .background(AccountPurple)
+                                    .border(1.5.dp, cardBg, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PhotoCamera,
+                                    contentDescription = "Edit profile photo",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(12.dp)
                                 )
                             }
                         }
-                    }
-                }
-            }
 
-            // Compact Top Summary Strip
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SummaryStatPill(
-                        text = "$claimedCount Claimed QR",
-                        isDark = isDark,
-                        cardBg = cardBg,
-                        accentColor = iconTint,
-                        borderColor = dividerColor,
-                        onClick = { showClaimedQrSheet = true }
-                    )
-                    SummaryStatPill(
-                        text = "${savedOffers.size} Saved Deals",
-                        isDark = isDark,
-                        cardBg = cardBg,
-                        accentColor = iconTint,
-                        borderColor = dividerColor,
-                        onClick = { showSavedOffersSheet = true }
-                    )
-                    SummaryStatPill(
-                        text = "${state.loyaltyCard.stamps}/${state.loyaltyCard.goal} Stamps",
-                        isDark = isDark,
-                        cardBg = cardBg,
-                        accentColor = iconTint,
-                        borderColor = dividerColor,
-                        onClick = { showLoyaltySheet = true }
-                    )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    editNameDraft = if (state.user.name.startsWith("+")) "" else state.user.name
+                                    editHandleDraft = state.user.handle.removePrefix("@")
+                                    showEditProfileDialog = true
+                                },
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = displayName,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    lineHeight = 20.sp,
+                                    color = titleColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Icon(
+                                    imageVector = Icons.Filled.Edit,
+                                    contentDescription = "Edit name",
+                                    tint = iconTint,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                            Text(
+                                text = "$handlePart · $locationPart",
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                color = subtitleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = formattedPhone,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                color = subtitleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        if (state.user.verified) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (isDark) Color(0x3315803D) else Color(0xFFDCFCE7)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D))
+                                    )
+                                    Text(
+                                        text = "Verified",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -964,6 +1040,245 @@ fun UserProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showRateAppDialog = false }) {
+                    Text("Cancel", color = subtitleColor)
+                }
+            }
+        )
+    }
+
+    if (showPhotoOptionsSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showPhotoOptionsSheet = false },
+            sheetState = sheetState,
+            containerColor = cardBg,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Profile Photo",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor
+                )
+                AccountMenuRow(
+                    icon = Icons.Outlined.PhotoCamera,
+                    iconTint = iconTint,
+                    title = "Take Photo",
+                    subtitle = "Capture a new profile picture with your camera",
+                    titleColor = titleColor,
+                    subtitleColor = subtitleColor,
+                    onClick = { mediaPicker.launchCamera() }
+                )
+                AccountMenuRow(
+                    icon = Icons.Outlined.PhotoLibrary,
+                    iconTint = iconTint,
+                    title = "Choose from Gallery",
+                    subtitle = "Pick a JPG, PNG, or WebP photo from your device",
+                    titleColor = titleColor,
+                    subtitleColor = subtitleColor,
+                    onClick = { mediaPicker.launchGallery() }
+                )
+                if (!state.user.avatarUrl.isNullOrBlank()) {
+                    AccountMenuRow(
+                        icon = Icons.Outlined.DeleteOutline,
+                        iconTint = Color(0xFFDC2626),
+                        title = "Remove Photo",
+                        subtitle = "Revert to your initials avatar",
+                        titleColor = Color(0xFFDC2626),
+                        subtitleColor = subtitleColor,
+                        onClick = {
+                            showPhotoOptionsSheet = false
+                            scope.launch { store.removeProfileAvatar() }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    if (pendingCropUri != null) {
+        val cropUri = pendingCropUri!!
+        val previewBitmap = remember(cropUri) { decodeLocalImageBitmap(cropUri) }
+
+        fun performUpload() {
+            if (isUploadingAvatar) return
+            scope.launch {
+                isUploadingAvatar = true
+                avatarUploadError = null
+                val cropped = processAndCropProfileImage(
+                    imageRef = cropUri,
+                    zoom = cropZoom,
+                    rotationDegrees = cropRotation,
+                    offsetX = cropOffsetX,
+                    offsetY = cropOffsetY
+                )
+                cropped.onSuccess { cleanPath ->
+                    store.uploadAndSaveProfileAvatar(cleanPath).onSuccess {
+                        pendingCropUri = null
+                    }.onFailure { err ->
+                        avatarUploadError = err.message ?: "Upload failed. Tap Retry."
+                    }
+                }.onFailure { err ->
+                    avatarUploadError = err.message ?: "Could not process selected photo."
+                }
+                isUploadingAvatar = false
+            }
+        }
+
+        AlertDialog(
+            onDismissRequest = { if (!isUploadingAvatar) pendingCropUri = null },
+            containerColor = cardBg,
+            title = { Text("Crop Profile Photo", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = titleColor) },
+            text = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(210.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(canvasBg)
+                            .border(1.dp, dividerColor, RoundedCornerShape(16.dp))
+                            .pointerInput(Unit) {
+                                detectDragGestures { change, dragAmount ->
+                                    change.consume()
+                                    cropOffsetX = (cropOffsetX + dragAmount.x / 120f).coerceIn(-1f, 1f)
+                                    cropOffsetY = (cropOffsetY + dragAmount.y / 120f).coerceIn(-1f, 1f)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(192.dp)
+                                .clip(CircleShape)
+                                .border(2.dp, AccountPurple, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (previewBitmap != null) {
+                                Image(
+                                    bitmap = previewBitmap,
+                                    contentDescription = "Crop preview",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer(
+                                            scaleX = cropZoom,
+                                            scaleY = cropZoom,
+                                            rotationZ = cropRotation,
+                                            translationX = cropOffsetX * 60f,
+                                            translationY = cropOffsetY * 60f
+                                        )
+                                )
+                            } else {
+                                CircularProgressIndicator(color = AccountPurple, modifier = Modifier.size(28.dp))
+                            }
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Zoom", fontSize = 12.sp, color = subtitleColor)
+                        Slider(
+                            value = cropZoom,
+                            onValueChange = { cropZoom = it },
+                            valueRange = 1f..3f,
+                            colors = SliderDefaults.colors(thumbColor = AccountPurple, activeTrackColor = AccountPurple),
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { cropRotation = (cropRotation + 90f) % 360f }) {
+                            Icon(Icons.Filled.RotateRight, contentDescription = "Rotate 90°", tint = iconTint)
+                        }
+                    }
+
+                    if (avatarUploadError != null) {
+                        Text(
+                            text = avatarUploadError!!,
+                            color = Color(0xFFDC2626),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { performUpload() },
+                    enabled = !isUploadingAvatar,
+                    colors = ButtonDefaults.buttonColors(containerColor = AccountPurple, contentColor = Color.White)
+                ) {
+                    if (isUploadingAvatar) {
+                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Uploading...")
+                    } else {
+                        Text(if (avatarUploadError != null) "Retry" else "Save Photo")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !isUploadingAvatar, onClick = { pendingCropUri = null }) {
+                    Text("Cancel", color = subtitleColor)
+                }
+            }
+        )
+    }
+
+    if (showEditProfileDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isSavingProfile) showEditProfileDialog = false },
+            containerColor = cardBg,
+            title = { Text("Edit Profile", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = titleColor) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = editNameDraft,
+                        onValueChange = { editNameDraft = it },
+                        label = { Text("Display Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editHandleDraft,
+                        onValueChange = { editHandleDraft = it.filter { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' } },
+                        label = { Text("Username") },
+                        prefix = { Text("@") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (!isSavingProfile) {
+                            scope.launch {
+                                isSavingProfile = true
+                                store.updateCustomerProfileDetails(editNameDraft, editHandleDraft)
+                                isSavingProfile = false
+                                showEditProfileDialog = false
+                            }
+                        }
+                    },
+                    enabled = !isSavingProfile,
+                    colors = ButtonDefaults.buttonColors(containerColor = AccountPurple, contentColor = Color.White)
+                ) {
+                    Text(if (isSavingProfile) "Saving..." else "Save")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !isSavingProfile, onClick = { showEditProfileDialog = false }) {
                     Text("Cancel", color = subtitleColor)
                 }
             }

@@ -48,7 +48,7 @@ fun EzeywayQrCodeView(
     }
 }
 
-private fun encodeQrVersion2L(text: String): Array<BooleanArray> {
+internal fun encodeQrVersion2L(text: String): Array<BooleanArray> {
     val size = 25
     val grid = Array(size) { BooleanArray(size) }
     val reserved = Array(size) { BooleanArray(size) }

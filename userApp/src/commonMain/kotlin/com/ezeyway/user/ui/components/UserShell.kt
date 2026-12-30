@@ -39,9 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.model.OfferStatus
 import com.ezeyway.shared.model.ScreenId
+import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.EzeywayStore
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.theme.VendorColors
+import com.ezeyway.shared.ui.components.EzeywayHeaderLogo
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
 
 private data class UserNavTab(
@@ -69,7 +71,7 @@ fun UserShell(
     val searchFocusRequester = remember { FocusRequester() }
     val headerBg = if (isDark) EzeywayColors.DarkCard else Color.White
     val facebookBlue = Color(0xFF1877F2)
-    val headerIconTint = if (isDark) Color.White else Color(0xFF050505)
+    val headerIconTint = if (isDark) Color.White else Color(0xFF374151)
     val searchSurfaceBg = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFF0F2F5)
 
     LaunchedEffect(isSearchExpanded) {
@@ -115,84 +117,85 @@ fun UserShell(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
-                                .padding(horizontal = 12.dp, vertical = 2.dp)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             val isCompact = maxWidth < 380.dp
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(if (isCompact) 6.dp else 8.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Image(
-                                    painter = ezeywayPhotoPainter("ezeyway_title_logo"),
-                                    contentDescription = "EZEYWAY",
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .height(if (isCompact) 42.dp else 46.dp)
-                                        .clickable { store.navigate(ScreenId.USER_FEED) }
+                                EzeywayHeaderLogo(
+                                    isDark = isDark,
+                                    isCompact = isCompact,
+                                    onClick = { store.navigate(ScreenId.USER_FEED) },
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
 
-                                Spacer(modifier = Modifier.weight(1f))
-
-                                // Location Icon Button (40.dp compact touch target, icon only, no container)
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .clickable { store.openLocationPicker() },
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.LocationOn,
-                                        contentDescription = "Discovery location",
-                                        tint = headerIconTint,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-
-                                // Search Icon Button (40.dp compact touch target, no circular border)
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .clickable { isSearchExpanded = true },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Search,
-                                        contentDescription = "Search deals",
-                                        tint = headerIconTint,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-
-                                // Notification Bell Icon Button (40.dp compact touch target, no circular border)
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            hasUnreadNotifications = false
-                                            showNotifications = true
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Notifications,
-                                        contentDescription = "Notifications",
-                                        tint = headerIconTint,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    if (hasUnreadNotifications) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(9.dp)
-                                                .align(Alignment.TopEnd)
-                                                .offset(x = (-7).dp, y = 7.dp)
-                                                .clip(CircleShape)
-                                                .background(EzeywayColors.Accent)
-                                                .border(1.5.dp, headerBg, CircleShape)
+                                    // Location Icon Button (48.dp touch target)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(CircleShape)
+                                            .clickable { store.openLocationPicker() },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.LocationOn,
+                                            contentDescription = "Discovery location",
+                                            tint = headerIconTint,
+                                            modifier = Modifier.size(22.dp)
                                         )
+                                    }
+
+                                    // Search Icon Button (48.dp touch target)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(CircleShape)
+                                            .clickable { isSearchExpanded = true },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Search,
+                                            contentDescription = "Search deals",
+                                            tint = headerIconTint,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+
+                                    // Notification Bell Icon Button (48.dp touch target)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                hasUnreadNotifications = false
+                                                showNotifications = true
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Notifications,
+                                            contentDescription = "Notifications",
+                                            tint = headerIconTint,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        if (hasUnreadNotifications) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(9.dp)
+                                                    .align(Alignment.TopEnd)
+                                                    .offset(x = (-10).dp, y = 10.dp)
+                                                    .clip(CircleShape)
+                                                    .background(EzeywayColors.Accent)
+                                                    .border(1.5.dp, headerBg, CircleShape)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -296,7 +299,10 @@ fun UserShell(
                         }
                     }
                 }
-                HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = if (isDark) EzeywayColors.DarkOutlineVariant else Color(0xFFE5E7EB)
+                )
                 }
             }
         },
@@ -404,51 +410,99 @@ fun UserShell(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "$liveCount live flash drops active near ${state.user.district}",
+                            text = "$liveCount live flash drops active near ${state.userAreaLabel.ifBlank { state.user.district }}",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                state.reviews.take(3).forEach { rev ->
+                val liveDeals = state.offers.filter { it.status == OfferStatus.LIVE }.take(5)
+                if (liveDeals.isEmpty()) {
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight),
-                                contentAlignment = Alignment.Center
+                            Text(
+                                text = "No live deals nearby right now",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Check back soon or expand your discovery radius.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    liveDeals.forEach { deal ->
+                        val dealMarket = store.getMarket(deal.marketId)
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    showNotifications = false
+                                    store.openOfferDetail(deal.id)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.QrCode2,
-                                    contentDescription = null,
-                                    tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                    modifier = Modifier.size(18.dp)
+                                StorePhotoImage(
+                                    imageRef = deal.imageUrl ?: dealMarket?.coverImageUrl,
+                                    fallbackKey = deal.photoKey,
+                                    contentDescription = deal.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
                                 )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${rev.authorName} verified ${rev.qrCode}",
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "${rev.timeAgo} · ★ ${rev.rating}",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = deal.title,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.5.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${dealMarket?.name ?: "Local Store"} · ${deal.priceCurrent ?: deal.badgeLabel}",
+                                        fontSize = 11.5.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
+                                ) {
+                                    Text(
+                                        text = deal.badgeLabel,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }

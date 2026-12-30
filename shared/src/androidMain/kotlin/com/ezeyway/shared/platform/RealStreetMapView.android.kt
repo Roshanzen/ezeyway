@@ -227,9 +227,16 @@ actual fun RealStreetMapView(
     }
 }
 
-actual fun openGoogleMapsDirections(latitude: Double, longitude: Double) {
+actual fun openGoogleMapsDirections(
+    latitude: Double,
+    longitude: Double,
+    originLat: Double?,
+    originLng: Double?,
+    travelMode: String
+) {
     val ctx = androidDirectionsContext ?: return
-    val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude")
+    val originPart = if (originLat != null && originLng != null) "&origin=$originLat,$originLng" else ""
+    val uri = Uri.parse("https://www.google.com/maps/dir/?api=1$originPart&destination=$latitude,$longitude&travelmode=$travelMode")
     val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { ctx.startActivity(intent) }
 }

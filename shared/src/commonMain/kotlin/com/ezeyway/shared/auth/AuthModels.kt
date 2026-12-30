@@ -11,6 +11,8 @@ data class AuthUser(
     val phoneVerified: Boolean,
     val fullName: String,
     val email: String,
+    val username: String = "",
+    val avatarUrl: String? = null,
     val customerId: String? = null,
     val vendorId: String? = null,
     val storeId: String? = null,

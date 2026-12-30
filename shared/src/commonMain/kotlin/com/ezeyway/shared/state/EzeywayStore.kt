@@ -372,14 +372,18 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
             val meUser = authRepository.getMe().getOrNull()
             val resolvedName = trimmedName.ifEmpty {
                 meUser?.fullName?.ifBlank { null }
-                    ?: auth.user.fullName.ifBlank { null }
-                    ?: auth.phone
+                    ?: auth.user.fullName.ifBlank { "" }
             }
+            val resolvedUsername = meUser?.username?.ifBlank { null }
+                ?: auth.user.username.ifBlank { null }
+            val resolvedAvatar = meUser?.avatarUrl ?: auth.user.avatarUrl
+            val resolvedVerified = meUser?.phoneVerified ?: auth.user.phoneVerified
             val resolvedUserId = meUser?.id?.ifBlank { null } ?: auth.userId
             val resolvedCustomerId = meUser?.customerId ?: auth.customerId
             val resolvedVendorId = meUser?.vendorId ?: auth.vendorId
             val resolvedStoreId = meUser?.storeId ?: auth.storeId
             val resolvedVendorStatus = meUser?.vendorStatus ?: auth.vendorStatus
+            val cleanDigits = phone.filter { it.isDigit() }.let { if (it.startsWith("977") && it.length > 10) it.removePrefix("977") else it }
 
             val updatedUser = state.user.copy(
                 id = resolvedUserId,
@@ -388,10 +392,15 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
                 storeId = resolvedStoreId,
                 vendorStatus = resolvedVendorStatus,
                 countryCode = countryCode,
-                phone = phone.trim(),
+                phone = cleanDigits.ifBlank { phone.trim() },
                 name = resolvedName,
-                handle = "@" + resolvedName.lowercase().replace(Regex("[^a-z0-9]"), "").take(12).ifEmpty { "ezeyway" },
-                verified = true
+                handle = when {
+                    resolvedUsername != null -> "@${resolvedUsername.removePrefix("@")}"
+                    resolvedName.isNotBlank() -> "@" + resolvedName.lowercase().replace(Regex("[^a-z0-9]"), "").take(12).ifEmpty { "ezeyway" }
+                    else -> ""
+                },
+                verified = resolvedVerified,
+                avatarUrl = resolvedAvatar
             )
             apiSession = ApiAuthSession(
                 role = role,
@@ -484,10 +493,58 @@ class EzeywayStore(private val defaultRole: UserRole = UserRole.USER) {
                 vendorId = me.vendorId,
                 storeId = me.storeId,
                 vendorStatus = me.vendorStatus,
-                name = me.fullName.ifBlank { state.user.name }
+                name = me.fullName.ifBlank { if (state.user.name.startsWith("+")) "" else state.user.name },
+                handle = if (me.username.isNotBlank()) "@${me.username.removePrefix("@")}" else state.user.handle,
+                verified = me.phoneVerified,
+                avatarUrl = me.avatarUrl ?: state.user.avatarUrl
             ),
             vendorStore = state.vendorStore.copy(id = me.storeId.orEmpty())
         )
+    }
+
+    suspend fun uploadAndSaveProfileAvatar(croppedFileRef: String): Result<String> {
+        val uploadedUrl = marketplaceApi.uploadImage(croppedFileRef).getOrElse { err ->
+            return Result.failure(err)
+        }
+        if (state.isAuthenticated) {
+            authRepository.updateProfile(avatarUrl = uploadedUrl).onFailure { err ->
+                return Result.failure(err)
+            }
+        }
+        state = state.copy(user = state.user.copy(avatarUrl = uploadedUrl))
+        showToast("Profile photo updated")
+        return Result.success(uploadedUrl)
+    }
+
+    suspend fun removeProfileAvatar(): Result<Unit> {
+        if (state.isAuthenticated) {
+            authRepository.updateProfile(avatarUrl = "").onFailure { err ->
+                showToast(err.message ?: "Failed to remove photo")
+                return Result.failure(err)
+            }
+        }
+        state = state.copy(user = state.user.copy(avatarUrl = null))
+        showToast("Profile photo removed")
+        return Result.success(Unit)
+    }
+
+    suspend fun updateCustomerProfileDetails(displayName: String, username: String): Result<Unit> {
+        val cleanName = displayName.trim()
+        val cleanUsername = username.trim().removePrefix("@").replace(Regex("[^a-zA-Z0-9_.]"), "")
+        if (state.isAuthenticated) {
+            authRepository.updateProfile(fullName = cleanName, username = cleanUsername).onFailure { err ->
+                showToast(err.message ?: "Failed to update profile")
+                return Result.failure(err)
+            }
+        }
+        state = state.copy(
+            user = state.user.copy(
+                name = cleanName,
+                handle = if (cleanUsername.isNotEmpty()) "@$cleanUsername" else ""
+            )
+        )
+        showToast("Profile updated")
+        return Result.success(Unit)
     }
 
     fun signIn(role: UserRole = defaultRole, countryCode: String, phone: String, mpin: String, displayName: String?) {

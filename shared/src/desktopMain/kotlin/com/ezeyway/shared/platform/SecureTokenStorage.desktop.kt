@@ -54,7 +54,12 @@ actual suspend fun performAuthHttpRequest(
     timeoutMs: Int
 ): AuthHttpResponse = withContext(Dispatchers.IO) {
     val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-        requestMethod = method
+        if (method.equals("PATCH", ignoreCase = true)) {
+            requestMethod = "POST"
+            setRequestProperty("X-HTTP-Method-Override", "PATCH")
+        } else {
+            requestMethod = method
+        }
         connectTimeout = timeoutMs
         readTimeout = timeoutMs
         setRequestProperty("Accept", "application/json")

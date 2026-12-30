@@ -15,9 +15,9 @@ import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,8 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ezeyway.shared.location.calculateDistanceAndEta
 import com.ezeyway.shared.location.calculateDistanceKm
+import com.ezeyway.shared.location.calculateEtaMinutes
+import com.ezeyway.shared.location.formatHumanDistance
 import com.ezeyway.shared.model.Market
 import com.ezeyway.shared.model.Offer
 import com.ezeyway.shared.model.ScreenId
@@ -103,7 +104,7 @@ fun UserNearbyMapScreen(
                         shape = RoundedCornerShape(50),
                         color = EzeywayColors.BrandPurple,
                         modifier = Modifier
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 32.dp)
                             .clip(RoundedCornerShape(50))
                             .clickable {
                                 if (!updatingGps) {
@@ -121,7 +122,7 @@ fun UserNearbyMapScreen(
                             }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -129,14 +130,14 @@ fun UserNearbyMapScreen(
                                 CircularProgressIndicator(
                                     color = Color.White,
                                     strokeWidth = 2.dp,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Filled.MyLocation,
                                     contentDescription = "Use My GPS",
                                     tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                             Text(
@@ -172,12 +173,12 @@ fun UserNearbyMapScreen(
                     }
                 }
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(236.dp)
+                        .height(232.dp)
                 ) {
                     RealStreetMapView(
                         centerLat = mapCenterLat,
@@ -230,12 +231,22 @@ fun UserNearbyMapScreen(
 
             items(visibleMarkets, key = { it.id }) { market ->
                 val matchingOffer = state.offers.firstOrNull { it.marketId == market.id }
-                val distEtaLabel = calculateDistanceAndEta(state.userLatitude, state.userLongitude, market.latitude, market.longitude)
+                val distKm = if (market.latitude != null && market.longitude != null) {
+                    calculateDistanceKm(state.userLatitude, state.userLongitude, market.latitude!!, market.longitude!!)
+                } else {
+                    0.05
+                }
+                val distText = formatHumanDistance(distKm)
+                val walkMin = calculateEtaMinutes(distKm)
+                val statusLabel = if (market.isOpen) "Open" else "Paused"
+                val accentBlue = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+                val isFav = store.isFavouriteStore(market.id)
 
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = if (isDark) EzeywayColors.DarkCard else Color.White),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
@@ -243,155 +254,172 @@ fun UserNearbyMapScreen(
                             if (matchingOffer != null) store.openOfferDetail(matchingOffer.id)
                         }
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val logoRef = market.logoUrl ?: market.coverImageUrl ?: matchingOffer?.imageUrl
-                        if (!logoRef.isNullOrBlank()) {
-                            StorePhotoImage(
-                                imageRef = logoRef,
-                                fallbackKey = market.photoKey,
-                                contentDescription = market.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(EzeywayColors.BrandPurple),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = market.toVendorStore().initials(),
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        // Top Row: 48dp Store Avatar + Name/Verified/Category·Locality + Offer Discount Pill
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = market.name,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    lineHeight = 18.sp,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
+                            val logoRef = market.logoUrl ?: market.coverImageUrl ?: matchingOffer?.imageUrl
+                            if (!logoRef.isNullOrBlank()) {
+                                StorePhotoImage(
+                                    imageRef = logoRef,
+                                    fallbackKey = market.photoKey,
+                                    contentDescription = market.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
                                 )
-                                if (market.verified) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Verified,
-                                        contentDescription = "Verified store",
-                                        tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                        modifier = Modifier.size(14.dp)
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(EzeywayColors.BrandPurple),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = market.toVendorStore().initials(),
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
                                     )
                                 }
                             }
-                            Text(
-                                text = "${market.category.label} · ${market.locality.ifBlank { market.neighborhood }}",
-                                fontSize = 11.5.sp,
-                                lineHeight = 15.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                val ratingText = if (market.reviewCount > 0 && market.rating > 0.0) {
-                                    "$distEtaLabel · ★ ${market.rating}"
-                                } else {
-                                    "$distEtaLabel · New Store"
-                                }
-                                Text(
-                                    text = ratingText,
-                                    fontSize = 11.sp,
-                                    color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                if (matchingOffer != null) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
-                                    ) {
-                                        Text(
-                                            text = matchingOffer.badgeLabel,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = market.name,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp,
+                                        lineHeight = 18.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (market.verified) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Verified,
+                                            contentDescription = "Verified store",
+                                            tint = accentBlue,
+                                            modifier = Modifier.size(15.dp)
                                         )
                                     }
                                 }
-                            }
-                        }
-
-                        val isFav = store.isFavouriteStore(market.id)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = { store.toggleFavouriteStore(market.id, market.name) },
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                                    contentDescription = if (isFav) "Remove ${market.name} from favourites" else "Add ${market.name} to favourites",
-                                    tint = if (isFav) EzeywayColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
+                                Text(
+                                    text = "${market.category.label} · ${market.locality.ifBlank { market.neighborhood }}",
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            if (matchingOffer != null) {
-                                IconButton(
-                                    onClick = {
-                                        store.shareOfferOnWhatsApp(
-                                            shopName = market.name,
-                                            offerTitle = matchingOffer.title,
-                                            discountLabel = matchingOffer.badgeLabel,
-                                            expiresLabel = matchingOffer.validUntil,
-                                            area = market.locality.ifBlank { market.district }
-                                        )
-                                    },
-                                    modifier = Modifier.size(44.dp)
+
+                            val badgeText = matchingOffer?.badgeLabel ?: market.highlightDeal.ifBlank { null }
+                            if (badgeText != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Share,
-                                        contentDescription = "Share ${matchingOffer.title}",
-                                        tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                        modifier = Modifier.size(20.dp)
+                                    Text(
+                                        text = badgeText,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = accentBlue,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = { directionsTarget = market to matchingOffer },
-                                modifier = Modifier.size(44.dp)
+                        }
+
+                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
+
+                        // Bottom Row: Distance · Walk ETA · Open + Heart / Share / Directions icons
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "$distText · $walkMin min walk · $statusLabel",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = accentBlue,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Directions,
-                                    contentDescription = "Get directions to ${market.name}",
-                                    tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .clickable { store.toggleFavouriteStore(market.id, market.name) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (isFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                        contentDescription = if (isFav) "Remove ${market.name} from favourites" else "Add ${market.name} to favourites",
+                                        tint = if (isFav) EzeywayColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            store.shareOfferOnWhatsApp(
+                                                shopName = market.name,
+                                                offerTitle = matchingOffer?.title ?: market.highlightDeal.ifBlank { "Flash Deals" },
+                                                discountLabel = matchingOffer?.badgeLabel ?: "Special Offer",
+                                                expiresLabel = matchingOffer?.validUntil ?: "Today",
+                                                area = market.locality.ifBlank { market.district }
+                                            )
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Share,
+                                        contentDescription = "Share ${market.name}",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .clickable { directionsTarget = market to matchingOffer },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Directions,
+                                        contentDescription = "Get directions to ${market.name}",
+                                        tint = accentBlue,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -409,6 +437,7 @@ fun UserNearbyMapScreen(
             userLng = state.userLongitude,
             userAreaLabel = state.userAreaLabel,
             isDark = isDark,
+            hasUserLocation = !state.isUsingFallbackGps && !(state.userLatitude == 0.0 && state.userLongitude == 0.0),
             onOpenOffer = { store.openOfferDetail(it) },
             onDismiss = { directionsTarget = null }
         )

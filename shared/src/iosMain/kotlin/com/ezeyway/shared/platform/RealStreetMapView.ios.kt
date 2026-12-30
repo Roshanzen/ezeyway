@@ -49,8 +49,15 @@ actual fun RealStreetMapView(
     )
 }
 
-actual fun openGoogleMapsDirections(latitude: Double, longitude: Double) {
-    NSURL.URLWithString("https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude")?.let { url ->
+actual fun openGoogleMapsDirections(
+    latitude: Double,
+    longitude: Double,
+    originLat: Double?,
+    originLng: Double?,
+    travelMode: String
+) {
+    val originPart = if (originLat != null && originLng != null) "&origin=$originLat,$originLng" else ""
+    NSURL.URLWithString("https://www.google.com/maps/dir/?api=1$originPart&destination=$latitude,$longitude&travelmode=$travelMode")?.let { url ->
         UIApplication.sharedApplication.openURL(url)
     }
 }

@@ -29,4 +29,10 @@ expect fun RealStreetMapView(
     modifier: Modifier = Modifier
 )
 
-expect fun openGoogleMapsDirections(latitude: Double, longitude: Double)
+expect fun openGoogleMapsDirections(
+    latitude: Double,
+    longitude: Double,
+    originLat: Double? = null,
+    originLng: Double? = null,
+    travelMode: String = "walking"
+)

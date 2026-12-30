@@ -14,8 +14,27 @@ expect fun decodeLocalImageBitmap(imageRef: String): ImageBitmap?
 
 expect suspend fun fetchRemoteImageBitmap(url: String): ImageBitmap?
 
+data class ProfileMediaPickerLaunchers(
+    val launchGallery: () -> Unit,
+    val launchCamera: () -> Unit
+)
+
 @Composable
 expect fun rememberPlatformImagePicker(onPicked: (String) -> Unit): () -> Unit
+
+@Composable
+expect fun rememberProfileMediaPicker(
+    onPicked: (String) -> Unit,
+    onPermissionDenied: (String) -> Unit
+): ProfileMediaPickerLaunchers
+
+expect suspend fun processAndCropProfileImage(
+    imageRef: String,
+    zoom: Float = 1f,
+    rotationDegrees: Float = 0f,
+    offsetX: Float = 0f,
+    offsetY: Float = 0f
+): Result<String>
 
 expect suspend fun uploadImageFile(
     uploadUrl: String,

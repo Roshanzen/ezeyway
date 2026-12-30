@@ -73,6 +73,8 @@ class AuthApi {
                     phoneVerified = extractJsonBoolean(resp.body, "phone_verified"),
                     fullName = extractJsonString(resp.body, "full_name").orEmpty(),
                     email = extractJsonString(resp.body, "email").orEmpty(),
+                    username = extractJsonString(resp.body, "username").orEmpty(),
+                    avatarUrl = extractJsonString(resp.body, "avatar_url")?.takeIf { it.isNotBlank() },
                     customerId = customerId,
                     vendorId = vendorId,
                     storeId = storeId,
@@ -125,6 +127,8 @@ class AuthApi {
                 phoneVerified = extractJsonBoolean(resp.body, "phone_verified"),
                 fullName = extractJsonString(resp.body, "full_name").orEmpty(),
                 email = extractJsonString(resp.body, "email").orEmpty(),
+                username = extractJsonString(resp.body, "username").orEmpty(),
+                avatarUrl = extractJsonString(resp.body, "avatar_url")?.takeIf { it.isNotBlank() },
                 customerId = extractJsonString(resp.body, "customer_id"),
                 vendorId = extractJsonString(resp.body, "vendor_id"),
                 storeId = extractJsonString(resp.body, "store_id"),
@@ -135,16 +139,28 @@ class AuthApi {
         }
     }
 
-    suspend fun updateProfile(accessToken: String, fullName: String): Result<AuthUser> = runCatching {
-        val body = """{"full_name":"${escapeJson(fullName)}"}"""
-        val resp = performAuthHttpRequest("PATCH", EzeywayApiConfig.ME_ENDPOINT, jsonBody = body, bearerToken = accessToken)
+    suspend fun updateProfile(
+        accessToken: String,
+        fullName: String? = null,
+        username: String? = null,
+        avatarUrl: String? = null
+    ): Result<AuthUser> = runCatching {
+        val parts = buildList {
+            if (fullName != null) add(""""full_name":"${escapeJson(fullName)}"""")
+            if (username != null) add(""""username":"${escapeJson(username)}"""")
+            if (avatarUrl != null) add(""""avatar_url":"${escapeJson(avatarUrl)}"""")
+        }
+        val body = "{${parts.joinToString(",")}}"
+        val resp = performAuthHttpRequest("POST", EzeywayApiConfig.ME_ENDPOINT, jsonBody = body, bearerToken = accessToken)
         when (resp.statusCode) {
             in 200..299 -> AuthUser(
                 id = extractJsonString(resp.body, "id").orEmpty(),
                 phoneE164 = extractJsonString(resp.body, "phone_e164").orEmpty(),
                 phoneVerified = extractJsonBoolean(resp.body, "phone_verified"),
                 fullName = extractJsonString(resp.body, "full_name").orEmpty(),
-                email = extractJsonString(resp.body, "email").orEmpty()
+                email = extractJsonString(resp.body, "email").orEmpty(),
+                username = extractJsonString(resp.body, "username").orEmpty(),
+                avatarUrl = extractJsonString(resp.body, "avatar_url")?.takeIf { it.isNotBlank() }
             )
             401 -> throw AuthError.Unauthorized("Session expired.")
             else -> throw AuthError.ServerError("Unable to update profile.", resp.statusCode)
@@ -212,13 +228,17 @@ class AuthRepository(private val api: AuthApi = AuthApi()) {
         return res
     }
 
-    suspend fun updateProfile(fullName: String): Result<AuthUser> {
+    suspend fun updateProfile(
+        fullName: String? = null,
+        username: String? = null,
+        avatarUrl: String? = null
+    ): Result<AuthUser> {
         val existing = SecureTokenStorage.loadTokens() ?: return Result.failure(AuthError.Unauthorized("Not signed in."))
-        val first = api.updateProfile(existing.accessToken, fullName)
+        val first = api.updateProfile(existing.accessToken, fullName, username, avatarUrl)
         if (first.isSuccess) return first
         if (first.exceptionOrNull() is AuthError.Unauthorized) {
             val refreshed = refreshSession().getOrElse { return Result.failure(it) }
-            return api.updateProfile(refreshed.accessToken, fullName)
+            return api.updateProfile(refreshed.accessToken, fullName, username, avatarUrl)
         }
         return first
     }
