@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.location.*
 import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.rememberLocationProvider
-import com.ezeyway.shared.state.EzeywayStore
+import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
 import kotlinx.coroutines.launch
 

@@ -43,7 +43,7 @@ import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.platform.rememberLocationProvider
-import com.ezeyway.shared.state.EzeywayStore
+import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 import com.ezeyway.user.ui.components.DirectionsSheet

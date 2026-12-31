@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.model.*
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.network.RemoteVoucherDto
-import com.ezeyway.shared.state.EzeywayStore
+import com.ezeyway.shared.state.*
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 
 @Composable

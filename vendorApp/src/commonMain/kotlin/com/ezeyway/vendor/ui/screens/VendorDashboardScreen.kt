@@ -26,7 +26,7 @@ import com.ezeyway.shared.model.Offer
 import com.ezeyway.shared.model.OfferStatus
 import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.platform.StorePhotoImage
-import com.ezeyway.shared.state.EzeywayStore
+import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter

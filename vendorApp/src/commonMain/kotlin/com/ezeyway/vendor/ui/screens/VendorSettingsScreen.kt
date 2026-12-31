@@ -49,7 +49,7 @@ import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.platform.rememberPlatformImagePicker
-import com.ezeyway.shared.state.EzeywayStore
+import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.vendor.ui.components.VendorShell

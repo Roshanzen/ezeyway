@@ -55,7 +55,7 @@ import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.decodeLocalImageBitmap
 import com.ezeyway.shared.platform.processAndCropProfileImage
 import com.ezeyway.shared.platform.rememberProfileMediaPicker
-import com.ezeyway.shared.state.EzeywayStore
+import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 import com.ezeyway.user.ui.components.UserShell

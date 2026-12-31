@@ -36,7 +36,7 @@ import com.ezeyway.shared.platform.NativeMapPin
 import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
-import com.ezeyway.shared.state.EzeywayStore
+import com.ezeyway.shared.state.*
 import com.ezeyway.shared.location.formatLatLng
 import com.ezeyway.shared.location.inferKathmanduArea
 import com.ezeyway.shared.theme.EzeywayColors
