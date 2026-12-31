@@ -25,6 +25,7 @@ import com.ezeyway.shared.model.OfferStatus
 import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.shared.ui.components.EzeywayHeaderLogo
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
@@ -223,8 +224,7 @@ fun VendorShell(
                                                 ) {
                                                     Text(
                                                         text = tab.badgeText,
-                                                        fontSize = 9.sp,
-                                                        fontWeight = FontWeight.Bold
+                                                        style = EzeywayTextStyles.NavLabel
                                                     )
                                                 }
                                             }
@@ -255,8 +255,7 @@ fun VendorShell(
                                     text = tab.label,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                                    style = if (active) EzeywayTextStyles.MicroSemiBold else EzeywayTextStyles.InputLabel
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
@@ -278,13 +277,13 @@ fun VendorShell(
         val liveCount = state.offers.count { it.status == OfferStatus.LIVE }
         AlertDialog(
             onDismissRequest = { showNotifications = false },
-            title = { Text("Merchant Alerts", fontWeight = FontWeight.Bold) },
+            title = { Text("Merchant Alerts", style = EzeywayTextStyles.DefaultBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         "$liveCount active offers · ${state.offers.sumOf { it.scansToday }} QR scans today.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = EzeywayTextStyles.BodyCompact
                     )
                     state.reviews.take(3).forEach { rev ->
                         Row(
@@ -297,7 +296,7 @@ fun VendorShell(
                                 tint = VendorColors.BrandPurple,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Text("${rev.authorName} verified ${rev.qrCode} (${rev.timeAgo})", fontSize = 12.sp)
+                            Text("${rev.authorName} verified ${rev.qrCode} (${rev.timeAgo})", style = EzeywayTextStyles.Caption)
                         }
                     }
                 }

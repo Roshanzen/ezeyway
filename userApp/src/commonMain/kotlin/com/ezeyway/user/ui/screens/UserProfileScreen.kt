@@ -57,6 +57,7 @@ import com.ezeyway.shared.platform.processAndCropProfileImage
 import com.ezeyway.shared.platform.rememberProfileMediaPicker
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 import com.ezeyway.user.ui.components.UserShell
 import kotlinx.coroutines.launch
@@ -145,13 +146,11 @@ fun UserProfileScreen(
                         }
                         Text(
                             text = "My Account",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            lineHeight = 22.sp,
                             color = titleColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            style = EzeywayTextStyles.PageTitle
                         )
                         Box(
                             modifier = Modifier

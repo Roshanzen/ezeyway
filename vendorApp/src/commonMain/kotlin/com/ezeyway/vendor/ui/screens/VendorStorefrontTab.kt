@@ -39,6 +39,7 @@ import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.vendor.ui.components.VendorShell
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -82,10 +83,8 @@ internal fun VendorStorefrontTabContent(
                         ) {
                             Text(
                                 text = "Storefront Visuals",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = 18.sp,
-                                color = primaryText
+                                color = primaryText,
+                                style = EzeywayTextStyles.CardTitle
                             )
 
                             Row(
@@ -129,8 +128,7 @@ internal fun VendorStorefrontTabContent(
                                                 Text(
                                                     text = initials,
                                                     color = brandAccent,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = 18.sp
+                                                    style = EzeywayTextStyles.HeroTitle
                                                 )
                                             }
                                         }
@@ -141,30 +139,26 @@ internal fun VendorStorefrontTabContent(
                                         ) {
                                             Text(
                                                 text = "Change Logo",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.SemiBold,
                                                 color = primaryText,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                style = EzeywayTextStyles.MicroSemiBold
                                             )
                                         }
                                         Text(
                                             text = "Store Logo",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            lineHeight = 18.sp,
                                             color = primaryText,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = EzeywayTextStyles.CardTitle
                                         )
                                         Text(
                                             text = "64x64px view",
-                                            fontSize = 11.5.sp,
-                                            lineHeight = 15.sp,
                                             color = mutedText,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = EzeywayTextStyles.CardSubtitle
                                         )
                                     }
                                 }
@@ -226,32 +220,28 @@ internal fun VendorStorefrontTabContent(
                                                     )
                                                     Text(
                                                         text = "Edit Cover",
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.SemiBold,
                                                         color = Color(0xFF111827),
                                                         maxLines = 1,
-                                                        softWrap = false
+                                                        softWrap = false,
+                                                        style = EzeywayTextStyles.ChipLabel
                                                     )
                                                 }
                                             }
                                         }
                                         Text(
                                             text = "Store Cover Banner",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            lineHeight = 18.sp,
                                             color = primaryText,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = EzeywayTextStyles.CardTitle
                                         )
                                         Text(
                                             text = "Tap banner to change photo",
-                                            fontSize = 11.5.sp,
-                                            lineHeight = 15.sp,
                                             color = mutedText,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            textAlign = TextAlign.Center
+                                            textAlign = TextAlign.Center,
+                                            style = EzeywayTextStyles.CardSubtitle
                                         )
                                     }
                                 }
@@ -272,10 +262,8 @@ internal fun VendorStorefrontTabContent(
                         ) {
                             Text(
                                 text = "Store Identity",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = 18.sp,
-                                color = primaryText
+                                color = primaryText,
+                                style = EzeywayTextStyles.CardTitle
                             )
 
                             OutlinedTextField(
@@ -291,9 +279,8 @@ internal fun VendorStorefrontTabContent(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     text = "Categories",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = primaryText
+                                    color = primaryText,
+                                    style = EzeywayTextStyles.actionLabel
                                 )
                                 LazyRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -311,12 +298,11 @@ internal fun VendorStorefrontTabContent(
                                         ) {
                                             Text(
                                                 text = cat.label,
-                                                fontSize = 11.5.sp,
-                                                fontWeight = FontWeight.SemiBold,
                                                 color = if (selected) Color.White else primaryText,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                                style = EzeywayTextStyles.ChipLabel
                                             )
                                         }
                                     }
@@ -346,9 +332,8 @@ internal fun VendorStorefrontTabContent(
                                     ) {
                                         Text(
                                             text = "+977",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = primaryText
+                                            color = primaryText,
+                                            style = EzeywayTextStyles.BodyMediumSemiBold
                                         )
                                         Spacer(Modifier.width(8.dp))
                                         Box(

@@ -2,6 +2,8 @@
 
 package com.ezeyway.user.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,11 +52,11 @@ internal fun RateAppDialog(
         onDismissRequest = { onDismiss() },
             containerColor = cardBg,
             title = {
-                Text("Rate Ezeyway", fontWeight = FontWeight.Bold, color = titleColor)
+                Text("Rate Ezeyway", color = titleColor, style = EzeywayTextStyles.DefaultBold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("How is your local deal discovery experience?", fontSize = 13.sp, color = subtitleColor)
+                    Text("How is your local deal discovery experience?", color = subtitleColor, style = EzeywayTextStyles.BodyCompact)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (star in 1..5) {
                             IconButton(
@@ -127,9 +129,8 @@ internal fun PhotoOptionsSheet(
             ) {
                 Text(
                     text = "Profile Photo",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
+                    color = titleColor,
+                    style = EzeywayTextStyles.PageTitle
                 )
                 AccountMenuRow(
                     icon = Icons.Outlined.PhotoCamera,
@@ -216,7 +217,7 @@ internal fun CropProfilePhotoDialog(
         AlertDialog(
             onDismissRequest = { if (!isUploadingAvatar) onDismiss() },
             containerColor = cardBg,
-            title = { Text("Crop Profile Photo", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = titleColor) },
+            title = { Text("Crop Profile Photo", color = titleColor, style = EzeywayTextStyles.PageTitle) },
             text = {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -271,7 +272,7 @@ internal fun CropProfilePhotoDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Zoom", fontSize = 12.sp, color = subtitleColor)
+                        Text("Zoom", color = subtitleColor, style = EzeywayTextStyles.Caption)
                         Slider(
                             value = cropZoom,
                             onValueChange = { cropZoom = it },
@@ -288,7 +289,7 @@ internal fun CropProfilePhotoDialog(
                         Text(
                             text = avatarUploadError!!,
                             color = Color(0xFFDC2626),
-                            fontSize = 12.sp
+                            style = EzeywayTextStyles.Caption
                         )
                     }
                 }
@@ -333,7 +334,7 @@ internal fun EditProfileDialog(
     AlertDialog(
         onDismissRequest = { if (!isSavingProfile) onDismiss() },
             containerColor = cardBg,
-            title = { Text("Edit Profile", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = titleColor) },
+            title = { Text("Edit Profile", color = titleColor, style = EzeywayTextStyles.PageTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(

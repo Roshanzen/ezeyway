@@ -40,6 +40,7 @@ import com.ezeyway.shared.state.*
 import com.ezeyway.shared.location.formatLatLng
 import com.ezeyway.shared.location.inferKathmanduArea
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.vendor.ui.components.VendorShell
 import kotlinx.coroutines.CoroutineScope
@@ -94,13 +95,11 @@ internal fun VendorLocationTabContent(
                             ) {
                                 Text(
                                     text = "Store GPS Location",
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    lineHeight = 18.sp,
                                     color = primaryText,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    style = EzeywayTextStyles.CardTitle
                                 )
                                 Button(
                                     onClick = {
@@ -145,10 +144,9 @@ internal fun VendorLocationTabContent(
                                     Spacer(Modifier.width(5.dp))
                                     Text(
                                         text = "Use Current GPS",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        style = EzeywayTextStyles.ChipLabel
                                     )
                                 }
                             }
@@ -189,21 +187,19 @@ internal fun VendorLocationTabContent(
                                         )
                                         Text(
                                             text = formatLatLng(latitude, longitude),
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = brandAccent
+                                            color = brandAccent,
+                                            style = EzeywayTextStyles.MicroBold
                                         )
                                     }
                                 }
                                 if (latitude != null && longitude != null) {
                                     Text(
                                         text = "Clear Pin",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
                                         color = VendorColors.ErrorRed,
                                         modifier = Modifier.clickable {
                                             onClearCoordinates()
-                                        }
+                                        },
+                                        style = EzeywayTextStyles.MicroSemiBold
                                     )
                                 }
                             }
@@ -215,10 +211,9 @@ internal fun VendorLocationTabContent(
                             ) {
                                 Text(
                                     text = "3 km Customer Reach Ring",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
                                     color = primaryText,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    style = EzeywayTextStyles.BodyMedium
                                 )
                                 Switch(
                                     checked = showReachRing,
@@ -248,10 +243,8 @@ internal fun VendorLocationTabContent(
                         ) {
                             Text(
                                 text = "Address & Operating Hours",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = 18.sp,
-                                color = primaryText
+                                color = primaryText,
+                                style = EzeywayTextStyles.CardTitle
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -342,8 +335,8 @@ internal fun OyoPasalMapLocator(
             Text(
                 text = "Tap or drag map to move storefront pin",
                 color = Color.White.copy(alpha = 0.94f),
-                fontSize = 10.sp,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                style = EzeywayTextStyles.Tiny
             )
         }
     }

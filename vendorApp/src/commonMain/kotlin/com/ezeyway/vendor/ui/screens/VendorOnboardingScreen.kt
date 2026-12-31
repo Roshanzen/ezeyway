@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -71,20 +73,18 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
                     ) {
                         Text(
                             text = "Application Under Review",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = EzeywayTextStyles.SheetTitle
                         )
                         Text(
                             text = "Vendor ID: ${state.user.vendorId}",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = EzeywayTextStyles.BodyCompact
                         )
                         Text(
                             text = "Current Status: $vendorStatus. Your merchant account must be approved by an EZEYWAY administrator before publishing offers or scanning QR vouchers.",
-                            fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 19.sp
+                            style = EzeywayTextStyles.BodyCompact
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Button(
@@ -103,7 +103,7 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
                             Text(
                                 text = if (isSubmitting) "Checking..." else "Refresh Approval Status",
                                 color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                style = EzeywayTextStyles.DefaultBold
                             )
                         }
                         OutlinedButton(
@@ -111,7 +111,7 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
                             shape = RoundedCornerShape(50),
                             modifier = Modifier.fillMaxWidth().height(48.dp)
                         ) {
-                            Text("Sign Out", color = VendorColors.BrandPurple, fontWeight = FontWeight.SemiBold)
+                            Text("Sign Out", color = VendorColors.BrandPurple, style = EzeywayTextStyles.DefaultSemiBold)
                         }
                     }
                 }
@@ -128,14 +128,13 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
                     ) {
                         Text(
                             text = "Complete Merchant Application",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = VendorColors.TextPrimary
+                            color = VendorColors.TextPrimary,
+                            style = EzeywayTextStyles.SheetTitle
                         )
                         Text(
                             text = "Your phone is verified (User ID: ${state.user.id}). Submit your business details to create your Vendor ID.",
-                            fontSize = 13.sp,
-                            color = VendorColors.TextSecondary
+                            color = VendorColors.TextSecondary,
+                            style = EzeywayTextStyles.BodyCompact
                         )
                         OutlinedTextField(
                             value = businessName,
@@ -173,8 +172,7 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
                             Text(
                                 text = error!!,
                                 color = VendorColors.ErrorRed,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
+                                style = EzeywayTextStyles.CaptionMedium
                             )
                         }
                         Button(
@@ -206,7 +204,7 @@ fun VendorOnboardingScreen(store: EzeywayStore) {
                             Text(
                                 text = if (isSubmitting) "Submitting..." else "Submit Vendor Application",
                                 color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                style = EzeywayTextStyles.DefaultBold
                             )
                         }
                     }

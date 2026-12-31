@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.model.UserProfile
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 
 internal val AccountPurple = EzeywayColors.BrandPurple
 internal val AccountPurpleSoft = EzeywayColors.SecondaryContainerLight
@@ -88,8 +89,7 @@ internal fun ProfileHeaderCard(
                                     Text(
                                         text = user.initials(),
                                         color = Color.White,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold
+                                        style = EzeywayTextStyles.SheetTitle
                                     )
                                 }
                             }
@@ -125,13 +125,11 @@ internal fun ProfileHeaderCard(
                             ) {
                                 Text(
                                     text = displayName,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    lineHeight = 20.sp,
                                     color = titleColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    style = EzeywayTextStyles.CardTitleSemiBold
                                 )
                                 Icon(
                                     imageVector = Icons.Filled.Edit,
@@ -142,19 +140,17 @@ internal fun ProfileHeaderCard(
                             }
                             Text(
                                 text = "$handlePart · $locationPart",
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
                                 color = subtitleColor,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                style = EzeywayTextStyles.Caption
                             )
                             Text(
                                 text = formattedPhone,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
                                 color = subtitleColor,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                style = EzeywayTextStyles.Caption
                             )
                         }
 
@@ -176,11 +172,10 @@ internal fun ProfileHeaderCard(
                                     )
                                     Text(
                                         text = "Verified",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
                                         color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        style = EzeywayTextStyles.MicroSemiBold
                                     )
                                 }
                             }
@@ -208,12 +203,11 @@ internal fun SummaryStatPill(
     ) {
         Text(
             text = text,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
             color = if (isDark) Color.White else accentColor,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = EzeywayTextStyles.ChipLabel
         )
     }
 }
@@ -276,20 +270,17 @@ internal fun AccountMenuRow(
         ) {
             Text(
                 text = title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                lineHeight = 18.sp,
                 color = titleColor,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                style = EzeywayTextStyles.CardTitle
             )
             Text(
                 text = subtitle,
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
                 color = subtitleColor,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                style = EzeywayTextStyles.CardSubtitle
             )
         }
         if (trailing != null) {
@@ -319,9 +310,8 @@ internal fun CompactEnNpPillSwitch(
     ) {
         Text(
             text = "EN",
-            fontSize = 11.sp,
-            fontWeight = if (!isNepali) FontWeight.Bold else FontWeight.Medium,
             color = if (!isNepali) activeColor else inactiveColor,
+            style = if (!isNepali) EzeywayTextStyles.MicroBold else EzeywayTextStyles.InputLabel,
             modifier = Modifier.clickable { onToggle(false) }
         )
         Box(
@@ -343,9 +333,8 @@ internal fun CompactEnNpPillSwitch(
         }
         Text(
             text = "NP",
-            fontSize = 11.sp,
-            fontWeight = if (isNepali) FontWeight.Bold else FontWeight.Medium,
             color = if (isNepali) activeColor else inactiveColor,
+            style = if (isNepali) EzeywayTextStyles.MicroBold else EzeywayTextStyles.InputLabel,
             modifier = Modifier.clickable { onToggle(true) }
         )
     }

@@ -2,6 +2,8 @@
 
 package com.ezeyway.user.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -47,14 +49,13 @@ internal fun LocationRadiusSheet(
             ) {
                 Text(
                     text = "Location & Distance Radius",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
+                    color = titleColor,
+                    style = EzeywayTextStyles.SheetTitle
                 )
                 Text(
                     text = "Current area: ${state.userAreaLabel.ifBlank { state.user.district }}",
-                    fontSize = 13.sp,
-                    color = subtitleColor
+                    color = subtitleColor,
+                    style = EzeywayTextStyles.BodyCompact
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -73,12 +74,11 @@ internal fun LocationRadiusSheet(
                         ) {
                             Text(
                                 text = "$r km",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
                                 color = if (selected) Color.White else titleColor,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(vertical = 8.dp).wrapContentWidth(Alignment.CenterHorizontally)
+                                modifier = Modifier.padding(vertical = 8.dp).wrapContentWidth(Alignment.CenterHorizontally),
+                                style = EzeywayTextStyles.CaptionBold
                             )
                         }
                     }
@@ -92,7 +92,7 @@ internal fun LocationRadiusSheet(
                     colors = ButtonDefaults.buttonColors(containerColor = AccountPurple, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Change Map Location Pin", fontWeight = FontWeight.Bold)
+                    Text("Change Map Location Pin", style = EzeywayTextStyles.DefaultBold)
                 }
             }
         }

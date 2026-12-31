@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
 import kotlinx.coroutines.launch
 
@@ -54,24 +55,23 @@ fun UserQrReviewScreen(store: EzeywayStore) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(market?.name ?: "Store", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(offer.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(market?.name ?: "Store", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Caption)
+                    Text(offer.title, color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.SheetTitle)
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
                     ) {
                         Text(
                             text = offer.qrCode,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
                             color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = EzeywayTextStyles.CaptionBold
                         )
                     }
                 }
             }
 
-            Text("Tap to rate", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text("Tap to rate", color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.CardTitleBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (1..5).forEach { star ->
                     Icon(
@@ -103,8 +103,7 @@ fun UserQrReviewScreen(store: EzeywayStore) {
                     ) {
                         Text(
                             text = tag,
-                            fontSize = 12.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            style = if (active) EzeywayTextStyles.CaptionBold else EzeywayTextStyles.CaptionMedium,
                             color = if (active) {
                                 if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
                             } else {
@@ -133,8 +132,7 @@ fun UserQrReviewScreen(store: EzeywayStore) {
                 Text(
                     text = submitError!!,
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                    style = EzeywayTextStyles.CaptionMedium
                 )
             }
 
@@ -157,8 +155,7 @@ fun UserQrReviewScreen(store: EzeywayStore) {
             ) {
                 Text(
                     text = if (isSubmitting) "Submitting..." else "Submit Verified QR Review",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    style = EzeywayTextStyles.CardTitleBold
                 )
             }
         }

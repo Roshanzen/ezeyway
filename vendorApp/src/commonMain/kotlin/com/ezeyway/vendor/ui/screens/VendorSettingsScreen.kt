@@ -51,6 +51,7 @@ import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.platform.rememberPlatformImagePicker
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.vendor.ui.components.VendorShell
 import kotlinx.coroutines.launch
@@ -232,10 +233,9 @@ fun VendorSettingsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = if (isSaving) "Saving..." else "Save & Publish Live",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.5.sp,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                style = EzeywayTextStyles.ButtonLabel
                             )
                         }
                     }

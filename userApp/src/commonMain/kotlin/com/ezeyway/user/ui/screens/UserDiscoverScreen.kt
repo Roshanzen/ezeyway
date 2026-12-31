@@ -25,6 +25,7 @@ import com.ezeyway.shared.model.*
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.user.ui.components.DirectionsSheet
 import com.ezeyway.user.ui.components.UserShell
 import kotlinx.coroutines.delay
@@ -331,10 +332,9 @@ private fun GpsFallbackBanner(
                 Icon(Icons.Filled.LocationOff, contentDescription = null, tint = EzeywayColors.BrandPurple, modifier = Modifier.size(18.dp))
                 Text(
                     text = message,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    style = EzeywayTextStyles.CaptionMedium
                 )
                 Icon(
                     imageVector = Icons.Filled.Close,
@@ -349,7 +349,7 @@ private fun GpsFallbackBanner(
                     color = EzeywayColors.BrandPurple,
                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onRetryGps)
                 ) {
-                    Text("Enable GPS", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp))
+                    Text("Enable GPS", color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), style = EzeywayTextStyles.MicroBold)
                 }
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -357,7 +357,7 @@ private fun GpsFallbackBanner(
                     border = BorderStroke(1.dp, EzeywayColors.BrandPurple),
                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onPickArea)
                 ) {
-                    Text("Pick Area", color = EzeywayColors.BrandPurple, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp))
+                    Text("Pick Area", color = EzeywayColors.BrandPurple, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), style = EzeywayTextStyles.MicroBold)
                 }
             }
         }
@@ -387,14 +387,14 @@ private fun EmptyCustomerFeedCard(isDark: Boolean, onReset: () -> Unit) {
                 tint = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
                 modifier = Modifier.size(32.dp)
             )
-            Text("No offers within this filter", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text("Try expanding the radius or switching back to All.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("No offers within this filter", style = EzeywayTextStyles.SubheadingBold)
+            Text("Try expanding the radius or switching back to All.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Caption)
             Button(
                 onClick = onReset,
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White)
             ) {
-                Text("Reset Filters", fontWeight = FontWeight.Bold)
+                Text("Reset Filters", style = EzeywayTextStyles.DefaultBold)
             }
         }
     }

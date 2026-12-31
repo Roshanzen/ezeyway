@@ -88,8 +88,7 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                     Text(
                                         text = biz.logoCode,
                                         color = Color.White,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 16.sp
+                                        style = EzeywayTextStyles.AvatarInitials
                                     )
                                 }
                             }
@@ -97,19 +96,16 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                 Text(
                                     text = state.vendorStore.storeName.ifBlank { biz.businessName },
                                     color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
-                                    lineHeight = 20.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.SubheadingBold
                                 )
                                 Text(
                                     text = "${state.vendorStore.district.ifBlank { biz.district }} · ${state.vendorStore.category.ifBlank { biz.category.label }}",
                                     color = Color(0xFFB3AEC4),
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.CardSubtitle
                                 )
                             }
                         }
@@ -137,8 +133,7 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                 Text(
                                     text = if (biz.storeOpen) "Open" else "Paused",
                                     color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = EzeywayTextStyles.actionLabel
                                 )
                             }
                         }
@@ -151,10 +146,8 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Today's Snapshot",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 18.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = EzeywayTextStyles.CardTitle
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -183,8 +176,7 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                     ) {
                         Text(
                             text = "+ Create New Flash Offer",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold
+                            style = EzeywayTextStyles.ButtonLabel
                         )
                     }
 
@@ -209,9 +201,8 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Scan Customer QR",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = VendorColors.BrandPurple
+                            color = VendorColors.BrandPurple,
+                            style = EzeywayTextStyles.ButtonLabel
                         )
                     }
                 }
@@ -226,10 +217,8 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 ) {
                     Text(
                         text = "Live & Paused Offers",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 18.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = EzeywayTextStyles.CardTitle
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -237,23 +226,21 @@ fun VendorDashboardScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                     ) {
                         Text(
                             text = "View All (${state.offers.size})",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
                             color = VendorColors.BrandPurple,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { store.navigate(ScreenId.BIZ_OFFERS) }
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            style = EzeywayTextStyles.actionLabel
                         )
                         Text(
                             text = "Reviews (${state.reviews.size})",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
                             color = VendorColors.BrandPurple,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { store.navigate(ScreenId.BIZ_REVIEWS) }
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            style = EzeywayTextStyles.actionLabel
                         )
                     }
                 }
@@ -288,11 +275,10 @@ private fun SnapshotMetricCard(label: String, value: String, modifier: Modifier 
         ) {
             Text(
                 text = label,
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = EzeywayTextStyles.CardSubtitle
             )
             Text(
                 text = value,
@@ -341,20 +327,17 @@ private fun DashboardOfferRowCard(
             ) {
                 Text(
                     text = offer.title,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = EzeywayTextStyles.CardTitle
                 )
                 Text(
                     text = "${offer.qrCode} · ${offer.badgeLabel} · ${offer.claimedCount} claims",
-                    fontSize = 11.5.sp,
-                    lineHeight = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = EzeywayTextStyles.CardSubtitle
                 )
             }
 

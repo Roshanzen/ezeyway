@@ -45,6 +45,7 @@ import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 import com.ezeyway.user.ui.components.DirectionsSheet
 import com.ezeyway.user.ui.components.UserShell
@@ -106,9 +107,8 @@ internal fun CounterQrVoucherSheet(
                     Column {
                         Text(
                             text = "Counter QR Voucher",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = EzeywayTextStyles.SheetTitle
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -116,8 +116,8 @@ internal fun CounterQrVoucherSheet(
                         ) {
                             Text(
                                 text = market?.name ?: "Local Store",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = EzeywayTextStyles.Caption
                             )
                             if (market?.verified != false) {
                                 Icon(
@@ -156,14 +156,13 @@ internal fun CounterQrVoucherSheet(
                             )
                             Text(
                                 text = "Offer ended",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = EzeywayTextStyles.SubheadingBold
                             )
                             Text(
                                 text = "This flash offer has expired and can no longer be redeemed.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = EzeywayTextStyles.Caption
                             )
                         }
                     } else {
@@ -201,17 +200,15 @@ internal fun CounterQrVoucherSheet(
                         ) {
                             Text(
                                 text = qrPillLabel,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 13.5.sp,
                                 color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                                style = EzeywayTextStyles.PriceCurrentCompact
                             )
                         }
                         Text(
                             text = currentOffer.title,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = EzeywayTextStyles.CardTitleSemiBold
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -219,22 +216,20 @@ internal fun CounterQrVoucherSheet(
                         ) {
                             Text(
                                 text = currentOffer.priceCurrent ?: currentOffer.badgeLabel,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = EzeywayColors.Accent
+                                color = EzeywayColors.Accent,
+                                style = EzeywayTextStyles.SubheadingBold
                             )
-                            Text("·", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Caption)
                             Text(
                                 text = expiryCountdown,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+                                color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                                style = EzeywayTextStyles.actionLabel
                             )
                         }
                         Text(
                             text = "Show this QR at counter",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = EzeywayTextStyles.Caption
                         )
                     }
                     }
@@ -254,8 +249,7 @@ internal fun CounterQrVoucherSheet(
                         Text(
                             text = "Close",
                             color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.5.sp
+                            style = EzeywayTextStyles.ButtonLabel
                         )
                     }
                     Button(
@@ -285,7 +279,7 @@ internal fun CounterQrVoucherSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Get Directions", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                        Text("Get Directions", style = EzeywayTextStyles.ButtonLabel)
                     }
                 }
             }
@@ -327,15 +321,14 @@ internal fun OfferCommentSheet(
             ) {
                 Text(
                     text = "Offer Discussion (${freshOffer.comments.size})",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = EzeywayTextStyles.SheetTitle
                 )
                 if (freshOffer.comments.isEmpty()) {
                     Text(
                         text = "No comments yet. Ask the store about batch freshness or pickup timing.",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = EzeywayTextStyles.Caption
                     )
                 } else {
                     freshOffer.comments.takeLast(4).forEach { c ->
@@ -347,10 +340,10 @@ internal fun OfferCommentSheet(
                         ) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(c.author, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                    Text(c.createdAt, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(c.author, style = EzeywayTextStyles.CaptionBold)
+                                    Text(c.createdAt, color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Micro)
                                 }
-                                Text(c.text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                                Text(c.text, color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.BodyCompact)
                             }
                         }
                     }
@@ -382,7 +375,7 @@ internal fun OfferCommentSheet(
                         colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
                         modifier = Modifier.height(50.dp)
                     ) {
-                        Text("Post", fontWeight = FontWeight.Bold)
+                        Text("Post", style = EzeywayTextStyles.DefaultBold)
                     }
                 }
             }

@@ -45,6 +45,7 @@ import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 import com.ezeyway.user.ui.components.DirectionsSheet
 import com.ezeyway.user.ui.components.UserShell
@@ -113,15 +114,14 @@ internal fun CustomerCategoryChips(
                     )
                     Text(
                         text = item.label,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         color = if (selected) {
                             if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
                         } else {
                             MaterialTheme.colorScheme.onSurface
                         },
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        style = if (selected) EzeywayTextStyles.MicroBold else EzeywayTextStyles.InputLabel
                     )
                 }
             }

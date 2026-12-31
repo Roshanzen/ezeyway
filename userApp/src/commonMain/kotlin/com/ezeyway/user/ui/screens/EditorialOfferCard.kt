@@ -28,6 +28,7 @@ import com.ezeyway.shared.location.calculateDistanceAndEta
 import com.ezeyway.shared.model.*
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 
 
 @Composable
@@ -92,8 +93,7 @@ internal fun EditorialOfferCard(
                         Text(
                             text = market?.toVendorStore()?.initials() ?: "EZ",
                             color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp
+                            style = EzeywayTextStyles.AvatarInitials
                         )
                     }
                 }
@@ -104,12 +104,10 @@ internal fun EditorialOfferCard(
                     ) {
                         Text(
                             text = market?.name ?: "Local Store",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            style = EzeywayTextStyles.vendorName
                         )
                         if (market?.verified != false) {
                             Icon(
@@ -123,11 +121,10 @@ internal fun EditorialOfferCard(
                     val areaPrefix = market?.locality?.takeIf { it.isNotBlank() }?.let { "$it · " } ?: ""
                     Text(
                         text = "$areaPrefix${calculateDistanceAndEta(userLat, userLng, market?.latitude, market?.longitude)}",
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        style = EzeywayTextStyles.locationMeta
                     )
                 }
             }
@@ -158,12 +155,10 @@ internal fun EditorialOfferCard(
         ) {
             Text(
                 text = offer.title,
-                fontSize = 14.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                style = EzeywayTextStyles.productTitle
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -172,32 +167,28 @@ internal fun EditorialOfferCard(
             ) {
                 Text(
                     text = offer.badgeLabel,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = EzeywayColors.Accent
+                    color = EzeywayColors.Accent,
+                    style = EzeywayTextStyles.discount
                 )
-                Text("·", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Micro)
                 if (offer.priceOriginal != null) {
                     Text(
                         text = offer.priceOriginal!!,
-                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textDecoration = TextDecoration.LineThrough
+                        style = EzeywayTextStyles.priceOld
                     )
                 }
                 Text(
                     text = offer.priceCurrent ?: offer.badgeLabel,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+                    color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                    style = EzeywayTextStyles.priceBlue
                 )
                 if (offer.reviewCount > 0) {
-                    Text("·", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Micro)
                     Text(
                         text = "★ ${offer.rating} (${offer.reviewCount})",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = EzeywayTextStyles.MicroSemiBold
                     )
                 }
             }
@@ -251,9 +242,8 @@ internal fun EditorialOfferCard(
                         Text(
                             text = "LIVE",
                             color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp
+                            letterSpacing = 0.5.sp,
+                            style = EzeywayTextStyles.MicroBold
                         )
                     }
                 }
@@ -274,8 +264,7 @@ internal fun EditorialOfferCard(
                 Text(
                     text = countdownLabel,
                     color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    style = EzeywayTextStyles.MicroBold
                 )
             }
         }
@@ -290,15 +279,13 @@ internal fun EditorialOfferCard(
         ) {
             Text(
                 text = if (offer.likes == 1) "1 like" else "${offer.likes} likes",
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = EzeywayTextStyles.CardSubtitle
             )
             Text(
                 text = "${offer.comments.size + offer.reviewCount} reviews · ${offer.stockRemaining} left",
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = EzeywayTextStyles.CardSubtitle
             )
         }
 
@@ -328,9 +315,8 @@ internal fun EditorialOfferCard(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = if (offer.likedByUser) "Liked" else "Like",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (offer.likedByUser) EzeywayColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (offer.likedByUser) EzeywayColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = EzeywayTextStyles.actionLabel
                 )
             }
 
@@ -351,9 +337,8 @@ internal fun EditorialOfferCard(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "Review",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = EzeywayTextStyles.actionLabel
                 )
             }
 
@@ -374,11 +359,10 @@ internal fun EditorialOfferCard(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = if (offer.claimedByUser) "View QR" else "Claim QR",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
                     color = if (offer.claimedByUser) EzeywayColors.OpenDotGreen else if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    style = EzeywayTextStyles.CaptionBold
                 )
             }
         }

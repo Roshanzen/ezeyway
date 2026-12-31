@@ -31,6 +31,7 @@ import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
 import kotlinx.coroutines.launch
 
@@ -107,11 +108,10 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                             Text(
                                 text = offer.badgeLabel,
                                 color = Color.White,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                style = EzeywayTextStyles.BadgeBold
                             )
                         }
                     }
@@ -131,11 +131,10 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                             ) {
                                 Text(
                                     text = market?.name ?: "Local Store",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.ButtonLabel
                                 )
                                 if (market?.verified != false) {
                                     Icon(
@@ -148,30 +147,28 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                             }
                             Text(
                                 text = locationLabel,
-                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                style = EzeywayTextStyles.Caption
                             )
                         }
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "$distText · $walkMin min walk",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
                             color = accentBlue,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            style = EzeywayTextStyles.actionLabel
                         )
                     }
 
                     Text(
                         text = offer.title,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        style = EzeywayTextStyles.SheetTitle
                     )
 
                     Row(
@@ -180,16 +177,14 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                     ) {
                         Text(
                             text = offer.priceCurrent ?: offer.badgeLabel,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = EzeywayColors.Accent
+                            color = EzeywayColors.Accent,
+                            style = EzeywayTextStyles.AvatarInitialsLarge
                         )
                         if (offer.priceOriginal != null) {
                             Text(
                                 text = offer.priceOriginal!!,
-                                fontSize = 13.5.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textDecoration = TextDecoration.LineThrough
+                                style = EzeywayTextStyles.PriceOriginalCompact
                             )
                         }
                     }
@@ -202,8 +197,8 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                         ) {
                             Text(
                                 text = "Stock left: $stockRemaining of $stockTotal",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = EzeywayTextStyles.Caption
                             )
                             Surface(
                                 shape = RoundedCornerShape(50),
@@ -211,12 +206,11 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                             ) {
                                 Text(
                                     text = qrLabel,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
                                     color = accentBlue,
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    style = EzeywayTextStyles.BadgeBold
                                 )
                             }
                         }
@@ -252,9 +246,8 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = if (offer.claimedByUser) "Pass Claimed (${offer.qrCode})" else "Claim Flash Deal Pass",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    style = EzeywayTextStyles.CardTitle
                 )
             }
 
@@ -277,21 +270,19 @@ fun UserFlashDealScreen(store: EzeywayStore) {
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "Scan Counter QR & Review",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    style = EzeywayTextStyles.CardTitle
                 )
             }
 
             Text(
                 text = "Show your claimed pass at the ${market?.name ?: "store"} counter to\nredeem ${offer.priceCurrent ?: offer.badgeLabel} pricing.",
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 2.dp)
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                style = EzeywayTextStyles.Caption
             )
         }
     }

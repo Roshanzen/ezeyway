@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
 
@@ -52,20 +53,19 @@ fun UserGrandOpeningScreen(store: EzeywayStore) {
                             .height(176.dp)
                             .clip(RoundedCornerShape(14.dp))
                     )
-                    Text(market?.name ?: "Store", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(offer.title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(offer.description, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Valid: ${offer.validDates ?: "Limited Time"} · ${offer.storeHours ?: "Store Hours"}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(market?.name ?: "Store", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.BodyMediumSemiBold)
+                    Text(offer.title, color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.DisplayHeading)
+                    Text(offer.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.BodyRegular)
+                    Text("Valid: ${offer.validDates ?: "Limited Time"} · ${offer.storeHours ?: "Store Hours"}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Caption)
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = if (isDark) EzeywayColors.DarkSecondaryContainer else EzeywayColors.SecondaryContainerLight
                     ) {
                         Text(
                             text = offer.qrCode,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
                             color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = EzeywayTextStyles.CaptionBold
                         )
                     }
                 }
@@ -77,7 +77,7 @@ fun UserGrandOpeningScreen(store: EzeywayStore) {
                 colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text(if (offer.claimedByUser) "Pass Claimed" else "Claim Welcome Offer", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(if (offer.claimedByUser) "Pass Claimed" else "Claim Welcome Offer", style = EzeywayTextStyles.CardTitleBold)
             }
         }
     }

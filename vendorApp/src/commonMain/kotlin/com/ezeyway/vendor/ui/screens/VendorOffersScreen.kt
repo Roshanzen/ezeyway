@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -83,12 +85,11 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                             ) {
                                 Text(
                                     text = label,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
                                     color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    style = EzeywayTextStyles.ChipLabel
                                 )
                             }
                         }
@@ -102,7 +103,7 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("New", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                        Text("New", maxLines = 1, softWrap = false, style = EzeywayTextStyles.ChipLabel)
                     }
                 }
             }
@@ -124,8 +125,8 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                 modifier = Modifier.size(52.dp).clip(RoundedCornerShape(10.dp))
                             )
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(offer.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${offer.qrCode} · ${offer.viewsCount} views · ${offer.claimedCount} claims", fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(offer.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = EzeywayTextStyles.CardTitle)
+                                Text("${offer.qrCode} · ${offer.viewsCount} views · ${offer.claimedCount} claims", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.CardSubtitle)
                             }
                             Switch(
                                 checked = isLive,
@@ -143,7 +144,7 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                                 border = BorderStroke(1.dp, VendorColors.BrandPurple),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(if (isLive) "Pause" else "Resume", color = VendorColors.BrandPurple, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text(if (isLive) "Pause" else "Resume", color = VendorColors.BrandPurple, style = EzeywayTextStyles.ButtonLabel)
                             }
                             Button(
                                 onClick = { store.navigate(ScreenId.BIZ_QR_POSTER, offerId = offer.id) },
@@ -153,7 +154,7 @@ fun VendorOffersScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                             ) {
                                 Icon(Icons.Filled.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("QR Standee", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("QR Standee", style = EzeywayTextStyles.ButtonLabel)
                             }
                         }
                     }

@@ -38,6 +38,7 @@ import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.vendor.ui.components.VendorShell
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -154,11 +155,9 @@ internal fun VendorAccountTabContent(
                             )
                             Text(
                                 text = "Sign Out",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = 18.sp,
                                 color = primaryText,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                style = EzeywayTextStyles.CardTitle
                             )
                             Icon(
                                 imageVector = Icons.Filled.ChevronRight,
@@ -202,20 +201,17 @@ internal fun VendorAccountRow(
         ) {
             Text(
                 text = title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                lineHeight = 18.sp,
                 color = titleColor,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                style = EzeywayTextStyles.CardTitle
             )
             Text(
                 text = subtitle,
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
                 color = subtitleColor,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                style = EzeywayTextStyles.CardSubtitle
             )
         }
         if (trailing != null) {
@@ -245,10 +241,9 @@ internal fun VendorCompactEnNpSwitch(
     ) {
         Text(
             text = "EN",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
             color = if (!isNepali) activeColor else inactiveColor,
-            modifier = Modifier.clickable { onToggle(false) }
+            modifier = Modifier.clickable { onToggle(false) },
+            style = EzeywayTextStyles.actionLabel
         )
         Box(
             modifier = Modifier
@@ -269,10 +264,9 @@ internal fun VendorCompactEnNpSwitch(
         }
         Text(
             text = "NP",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
             color = if (isNepali) activeColor else inactiveColor,
-            modifier = Modifier.clickable { onToggle(true) }
+            modifier = Modifier.clickable { onToggle(true) },
+            style = EzeywayTextStyles.actionLabel
         )
     }
 }

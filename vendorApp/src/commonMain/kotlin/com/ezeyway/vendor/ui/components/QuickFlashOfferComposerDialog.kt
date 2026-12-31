@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.components
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -127,16 +129,13 @@ fun QuickFlashOfferComposerDialog(
                 Column {
                     Text(
                         text = "Create New Flash Offer",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        lineHeight = 22.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = EzeywayTextStyles.PageTitle
                     )
                     Text(
                         text = "1-tap publish with auto-generated QR #EZ- code",
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = EzeywayTextStyles.CardSubtitle
                     )
                 }
             }
@@ -155,10 +154,8 @@ fun QuickFlashOfferComposerDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Discount %",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = EzeywayTextStyles.CardTitle
                 )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -183,12 +180,11 @@ fun QuickFlashOfferComposerDialog(
                         ) {
                             Text(
                                 text = d,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
                                 color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                style = EzeywayTextStyles.ChipLabel
                             )
                         }
                     }
@@ -199,10 +195,8 @@ fun QuickFlashOfferComposerDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Valid Duration",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = EzeywayTextStyles.CardTitle
                 )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -223,12 +217,11 @@ fun QuickFlashOfferComposerDialog(
                         ) {
                             Text(
                                 text = "${hrs}h",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
                                 color = if (selected) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                style = EzeywayTextStyles.ChipLabel
                             )
                         }
                     }
@@ -291,9 +284,8 @@ fun QuickFlashOfferComposerDialog(
                 ) {
                     Text(
                         text = "Offer Photo",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = EzeywayTextStyles.BodyMediumSemiBold
                     )
                     OutlinedButton(
                         onClick = { pickImage() },
@@ -307,7 +299,7 @@ fun QuickFlashOfferComposerDialog(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Pick Photo", fontSize = 12.sp, color = VendorColors.BrandPurple, fontWeight = FontWeight.SemiBold)
+                        Text("Pick Photo", color = VendorColors.BrandPurple, style = EzeywayTextStyles.actionLabel)
                     }
                 }
 
@@ -329,18 +321,17 @@ fun QuickFlashOfferComposerDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Picked file (uploads on publish)",
-                                fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 color = VendorColors.BrandPurple,
-                                fontWeight = FontWeight.SemiBold
+                                style = EzeywayTextStyles.MicroSemiBold
                             )
                             Text(
                                 text = fileName,
-                                fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = EzeywayTextStyles.Caption
                             )
                         }
                         TextButton(
@@ -349,10 +340,10 @@ fun QuickFlashOfferComposerDialog(
                         ) {
                             Text(
                                 text = "Remove",
-                                fontSize = 12.sp,
                                 maxLines = 1,
                                 softWrap = false,
-                                color = VendorColors.BrandPurple
+                                color = VendorColors.BrandPurple,
+                                style = EzeywayTextStyles.Caption
                             )
                         }
                     }
@@ -360,8 +351,8 @@ fun QuickFlashOfferComposerDialog(
 
                 Text(
                     text = "Or choose a fallback preset",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = EzeywayTextStyles.Micro
                 )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -398,10 +389,9 @@ fun QuickFlashOfferComposerDialog(
                             )
                             Text(
                                 text = label,
-                                fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                style = if (active) EzeywayTextStyles.MicroBold else EzeywayTextStyles.InputLabel,
                                 color = if (active) VendorColors.BrandPurple else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -413,8 +403,7 @@ fun QuickFlashOfferComposerDialog(
                 Text(
                     text = publishError!!,
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                    style = EzeywayTextStyles.CaptionMedium
                 )
             }
 
@@ -432,8 +421,7 @@ fun QuickFlashOfferComposerDialog(
                     Text(
                         text = "Cancel",
                         color = VendorColors.BrandPurple,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp
+                        style = EzeywayTextStyles.ButtonLabel
                     )
                 }
 
@@ -481,7 +469,7 @@ fun QuickFlashOfferComposerDialog(
                     if (isPublishing) {
                         CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                     } else {
-                        Text("Publish Offer", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                        Text("Publish Offer", style = EzeywayTextStyles.ButtonLabel)
                     }
                 }
             }

@@ -29,6 +29,7 @@ import com.ezeyway.shared.model.OfferStatus
 import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.theme.VendorColors
 
 @Composable
@@ -108,9 +109,8 @@ fun ScanCounterQrSheet(
                     }
                     Text(
                         text = "Scan Counter QR",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = EzeywayTextStyles.SheetTitle
                     )
                 }
                 IconButton(
@@ -128,8 +128,8 @@ fun ScanCounterQrSheet(
 
             Text(
                 text = "Enter or tap a store's offer QR code to verify and leave a review:",
-                fontSize = 12.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = EzeywayTextStyles.HelperText
             )
 
             OutlinedTextField(
@@ -141,8 +141,8 @@ fun ScanCounterQrSheet(
                 placeholder = {
                     Text(
                         text = "e.g. EZ-701",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = EzeywayTextStyles.BodyRegular
                     )
                 },
                 singleLine = true,
@@ -176,9 +176,8 @@ fun ScanCounterQrSheet(
                     )
                     Text(
                         text = errorMessage!!,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = VendorColors.ErrorRed
+                        color = VendorColors.ErrorRed,
+                        style = EzeywayTextStyles.CaptionMedium
                     )
                 }
             }
@@ -194,7 +193,7 @@ fun ScanCounterQrSheet(
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Text("Verify & Review QR", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Verify & Review QR", style = EzeywayTextStyles.CardTitle)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -244,19 +243,17 @@ fun ScanCounterQrSheet(
                             ) {
                                 Text(
                                     text = offer.title,
-                                    fontSize = 14.sp,
-                                    lineHeight = 18.sp,
-                                    fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.CardTitle
                                 )
                                 Text(
                                     text = market?.name ?: "Local Store",
-                                    fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.Caption
                                 )
                             }
                             Surface(
@@ -265,12 +262,11 @@ fun ScanCounterQrSheet(
                             ) {
                                 Text(
                                     text = qrLabel,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
                                     color = accentBlue,
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    style = EzeywayTextStyles.BadgeBold
                                 )
                             }
                         }

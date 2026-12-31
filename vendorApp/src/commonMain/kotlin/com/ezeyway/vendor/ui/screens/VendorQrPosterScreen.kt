@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -46,14 +48,14 @@ fun VendorQrPosterScreen(store: EzeywayStore) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(market?.name ?: "Storefront", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(offer.title, fontSize = 15.sp)
+                    Text(market?.name ?: "Storefront", style = EzeywayTextStyles.SheetTitle)
+                    Text(offer.title, style = EzeywayTextStyles.BodyLarge)
                     EzeywayQrCodeView(
                         payload = offer.qrCode,
                         modifier = Modifier.size(164.dp)
                     )
-                    Text(offer.qrCode, fontWeight = FontWeight.Bold, color = VendorColors.BrandPurple)
-                    Text("Scan at counter to claim & review", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(offer.qrCode, color = VendorColors.BrandPurple, style = EzeywayTextStyles.DefaultBold)
+                    Text("Scan at counter to claim & review", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Caption)
                 }
             }
         }

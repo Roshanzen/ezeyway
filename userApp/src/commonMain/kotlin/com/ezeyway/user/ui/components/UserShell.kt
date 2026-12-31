@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,6 +41,7 @@ import com.ezeyway.shared.model.ScreenId
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.shared.ui.components.EzeywayHeaderLogo
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
@@ -255,10 +255,10 @@ fun UserShell(
                                         if (store.userSearchQuery.isEmpty()) {
                                             Text(
                                                 text = "Search deals...",
-                                                fontSize = 14.sp,
                                                 color = headerIconTint.copy(alpha = 0.55f),
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                style = EzeywayTextStyles.BodyRegular
                                             )
                                         }
                                         BasicTextField(
@@ -270,11 +270,7 @@ fun UserShell(
                                                 }
                                             },
                                             singleLine = true,
-                                            textStyle = TextStyle(
-                                                fontSize = 14.sp,
-                                                color = headerIconTint,
-                                                fontWeight = FontWeight.Medium
-                                            ),
+                                            textStyle = EzeywayTextStyles.SearchInput.copy(color = headerIconTint),
                                             cursorBrush = SolidColor(facebookBlue),
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -339,8 +335,7 @@ fun UserShell(
                                     text = tab.label,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                                    style = if (active) EzeywayTextStyles.MicroSemiBold else EzeywayTextStyles.InputLabel
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
@@ -405,14 +400,13 @@ fun UserShell(
                     Column {
                         Text(
                             text = "Local Deal Alerts",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = EzeywayTextStyles.SheetTitle
                         )
                         Text(
                             text = "$liveCount live flash drops active near ${state.userAreaLabel.ifBlank { state.user.district }}",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = EzeywayTextStyles.Caption
                         )
                     }
                 }
@@ -432,14 +426,13 @@ fun UserShell(
                         ) {
                             Text(
                                 text = "No live deals nearby right now",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = EzeywayTextStyles.CardTitle
                             )
                             Text(
                                 text = "Check back soon or expand your discovery radius.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = EzeywayTextStyles.Caption
                             )
                         }
                     }
@@ -475,18 +468,17 @@ fun UserShell(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = deal.title,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.5.sp,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = EzeywayTextStyles.ButtonLabel
                                     )
                                     Text(
                                         text = "${dealMarket?.name ?: "Local Store"} · ${deal.priceCurrent ?: deal.badgeLabel}",
-                                        fontSize = 11.5.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = EzeywayTextStyles.CardSubtitle
                                     )
                                 }
                                 Surface(
@@ -495,12 +487,11 @@ fun UserShell(
                                 ) {
                                     Text(
                                         text = deal.badgeLabel,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
                                         color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        style = EzeywayTextStyles.MicroBold
                                     )
                                 }
                             }
@@ -516,7 +507,7 @@ fun UserShell(
                         Text(
                             text = "Close",
                             color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            fontWeight = FontWeight.Bold
+                            style = EzeywayTextStyles.DefaultBold
                         )
                     }
                 }
@@ -576,14 +567,13 @@ fun UserShell(
                         Column {
                             Text(
                                 text = "My Vouchers (QR)",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 19.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = EzeywayTextStyles.AvatarInitialsLarge
                             )
                             Text(
                                 text = "Tap any voucher pass to open QR or review",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = EzeywayTextStyles.Caption
                             )
                         }
                     }
@@ -594,10 +584,9 @@ fun UserShell(
                     ) {
                         Text(
                             text = "${voucherOffers.size} passes",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
                             color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = EzeywayTextStyles.MicroBold
                         )
                     }
                 }
@@ -618,9 +607,9 @@ fun UserShell(
                         ) {
                             Text(
                                 text = "Claim or save any offer from Discover to keep your QR vouchers ready at the counter.",
-                                fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp)
+                                modifier = Modifier.padding(16.dp),
+                                style = EzeywayTextStyles.BodyCompact
                             )
                         }
                     } else {
@@ -663,31 +652,28 @@ fun UserShell(
                                             ) {
                                                 Text(
                                                     text = offer.qrCode,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
                                                     color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                    style = EzeywayTextStyles.MicroBold
                                                 )
                                             }
                                             Text(
                                                 text = if (offer.claimedByUser) "Claimed Pass" else "Saved Deal",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = EzeywayTextStyles.MicroSemiBold
                                             )
                                         }
                                         Text(
                                             text = offer.title,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = EzeywayTextStyles.BodyBold
                                         )
                                         Text(
                                             text = market?.name ?: "Local Store",
-                                            fontSize = 11.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = EzeywayTextStyles.Micro
                                         )
                                     }
                                 }
@@ -712,7 +698,7 @@ fun UserShell(
                 ) {
                     Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Scan Counter QR", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Scan Counter QR", style = EzeywayTextStyles.CardTitleBold)
                 }
 
                 Row(
@@ -723,7 +709,7 @@ fun UserShell(
                         Text(
                             text = "Close",
                             color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            fontWeight = FontWeight.Bold
+                            style = EzeywayTextStyles.DefaultBold
                         )
                     }
                 }

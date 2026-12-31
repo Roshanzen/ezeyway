@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
 import com.ezeyway.shared.ui.components.ezeywayPhotoPainter
 
@@ -52,9 +53,9 @@ fun UserBundleOfferScreen(store: EzeywayStore) {
                             .height(176.dp)
                             .clip(RoundedCornerShape(14.dp))
                     )
-                    Text(market?.name ?: "Store", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(offer.title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(offer.description, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(market?.name ?: "Store", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.BodyMediumSemiBold)
+                    Text(offer.title, color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.DisplayHeading)
+                    Text(offer.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.BodyRegular)
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     offer.bundleItems.forEach { item ->
                         Row(
@@ -62,17 +63,17 @@ fun UserBundleOfferScreen(store: EzeywayStore) {
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text(item.title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                Text(item.subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(item.title, color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.DefaultSemiBold)
+                                Text(item.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Caption)
                             }
                             Text(
                                 text = item.priceLabel,
-                                fontWeight = FontWeight.Bold,
                                 color = if (item.isFree) {
                                     if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
-                                }
+                                },
+                                style = EzeywayTextStyles.DefaultBold
                             )
                         }
                     }
@@ -85,7 +86,7 @@ fun UserBundleOfferScreen(store: EzeywayStore) {
                 colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text(if (offer.claimedByUser) "Bundle Claimed" else "Claim Bundle Pass", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(if (offer.claimedByUser) "Bundle Claimed" else "Claim Bundle Pass", style = EzeywayTextStyles.CardTitleBold)
             }
         }
     }

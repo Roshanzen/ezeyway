@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,8 +34,8 @@ fun VendorMarketsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("Your Storefronts", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        Text("${myMarkets.size} active storefronts", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Your Storefronts", style = EzeywayTextStyles.DisplayHeading)
+                        Text("${myMarkets.size} active storefronts", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Caption)
                     }
                     Button(
                         onClick = { store.navigate(ScreenId.LIST_NEW_MARKET, editingMarketId = null) },
@@ -55,10 +57,10 @@ fun VendorMarketsScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {}) {
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(market.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(market.code, fontSize = 12.sp, color = VendorColors.BrandPurple, fontWeight = FontWeight.SemiBold)
+                            Text(market.name, style = EzeywayTextStyles.SubheadingBold)
+                            Text(market.code, color = VendorColors.BrandPurple, style = EzeywayTextStyles.actionLabel)
                         }
-                        Text("${market.category.label} · ${market.address}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${market.category.label} · ${market.address}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Caption)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = { store.navigate(ScreenId.LIST_NEW_MARKET, editingMarketId = market.id) },

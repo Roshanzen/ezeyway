@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayContextualHeader
 
 @Composable
@@ -47,12 +48,11 @@ fun UserLoyaltyStampScreen(store: EzeywayStore) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(market?.name ?: "Himalayan Bakehouse", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(market?.name ?: "Himalayan Bakehouse", color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.SheetTitle)
                     Text(
                         text = "Reward: ${card.rewardTitle} · ${card.cardCode}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+                        color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                        style = EzeywayTextStyles.actionLabel
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -82,9 +82,8 @@ fun UserLoyaltyStampScreen(store: EzeywayStore) {
 
                     Text(
                         text = if (remaining == 0) "Reward unlocked! Show counter QR to redeem." else "$remaining more QR scan away from ${card.rewardTitle}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = EzeywayTextStyles.BodyMedium
                     )
                 }
             }
@@ -97,11 +96,11 @@ fun UserLoyaltyStampScreen(store: EzeywayStore) {
                     colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
-                    Text("Simulate Counter QR Scan (+1 Stamp)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Simulate Counter QR Scan (+1 Stamp)", style = EzeywayTextStyles.CardTitleBold)
                 }
             }
 
-            Text("Recent Stamp Activity", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text("Recent Stamp Activity", color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.SubheadingBold)
             card.logs.forEach { log ->
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -114,14 +113,13 @@ fun UserLoyaltyStampScreen(store: EzeywayStore) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text(log.offerTitle, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
-                            Text("${log.dateLabel} · ${log.qrCode}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(log.offerTitle, color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.BodyMediumSemiBold)
+                            Text("${log.dateLabel} · ${log.qrCode}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Micro)
                         }
                         Text(
                             text = log.deltaLabel,
                             color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            style = EzeywayTextStyles.CaptionBold
                         )
                     }
                 }

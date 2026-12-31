@@ -38,6 +38,7 @@ import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.theme.VendorColors
 import com.ezeyway.vendor.ui.components.VendorShell
 import kotlinx.coroutines.CoroutineScope
@@ -92,9 +93,8 @@ internal fun VendorMediaPickerSheet(
             ) {
                 Text(
                     text = if (isCover) "Store Cover Banner" else "Store Logo",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = primaryText
+                    color = primaryText,
+                    style = EzeywayTextStyles.SheetTitle
                 )
 
                 Button(
@@ -108,14 +108,13 @@ internal fun VendorMediaPickerSheet(
                 ) {
                     Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Choose Photo from Device", fontWeight = FontWeight.Bold)
+                    Text("Choose Photo from Device", style = EzeywayTextStyles.DefaultBold)
                 }
 
                 Text(
                     text = "Or select a storefront preset:",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = mutedText
+                    color = mutedText,
+                    style = EzeywayTextStyles.actionLabel
                 )
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -149,11 +148,10 @@ internal fun VendorMediaPickerSheet(
                             )
                             Text(
                                 text = preset.label,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
                                 color = primaryText,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                style = EzeywayTextStyles.TinySemiBold
                             )
                         }
                     }
@@ -173,11 +171,11 @@ internal fun VendorMediaPickerSheet(
                         Text(
                             text = if (isCover) "Remove Cover" else "Use Initials (${initials})",
                             color = VendorColors.ErrorRed,
-                            fontWeight = FontWeight.SemiBold
+                            style = EzeywayTextStyles.DefaultSemiBold
                         )
                     }
                     TextButton(onClick = { onDismiss() }) {
-                        Text("Close", color = brandAccent, fontWeight = FontWeight.Bold)
+                        Text("Close", color = brandAccent, style = EzeywayTextStyles.DefaultBold)
                     }
                 }
             }

@@ -2,6 +2,8 @@
 
 package com.ezeyway.user.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,9 +68,8 @@ internal fun ClaimedQrHistorySheet(
                 val totalCount = if (remoteVouchers.isNotEmpty()) remoteVouchers.size else claimedCount
                 Text(
                     text = "Claimed QR History ($totalCount)",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
+                    color = titleColor,
+                    style = EzeywayTextStyles.SheetTitle
                 )
                 if (loadingVouchers) {
                     CircularProgressIndicator(color = AccountPurple, modifier = Modifier.size(28.dp))
@@ -99,18 +100,17 @@ internal fun ClaimedQrHistorySheet(
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         text = v.offerTitle.ifBlank { "Flash Offer Voucher" },
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
                                         color = titleColor,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = EzeywayTextStyles.BodyBold
                                     )
                                     Text(
                                         text = "${v.qrToken} · ${v.storeName}",
-                                        fontSize = 12.sp,
                                         color = subtitleColor,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = EzeywayTextStyles.Caption
                                     )
                                 }
                                 Surface(
@@ -119,10 +119,9 @@ internal fun ClaimedQrHistorySheet(
                                 ) {
                                     Text(
                                         text = if (isRedeemed) "Redeemed" else "Active",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
                                         color = if (isRedeemed) Color(0xFF15803D) else iconTint,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        style = EzeywayTextStyles.MicroBold
                                     )
                                 }
                             }
@@ -131,8 +130,8 @@ internal fun ClaimedQrHistorySheet(
                 } else if (claimedOffers.isEmpty()) {
                     Text(
                         text = "No claimed QR vouchers yet. Claim a flash deal from Discover to get your counter QR.",
-                        fontSize = 13.sp,
-                        color = subtitleColor
+                        color = subtitleColor,
+                        style = EzeywayTextStyles.BodyCompact
                     )
                     Button(
                         onClick = {
@@ -143,7 +142,7 @@ internal fun ClaimedQrHistorySheet(
                         colors = ButtonDefaults.buttonColors(containerColor = AccountPurple, contentColor = Color.White),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Explore Deals", fontWeight = FontWeight.Bold)
+                        Text("Explore Deals", style = EzeywayTextStyles.DefaultBold)
                     }
                 } else {
                     claimedOffers.forEach { offer ->
@@ -167,25 +166,23 @@ internal fun ClaimedQrHistorySheet(
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         text = offer.title,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
                                         color = titleColor,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = EzeywayTextStyles.BodyBold
                                     )
                                     Text(
                                         text = "${offer.qrCode} · ${offer.priceCurrent ?: offer.badgeLabel}",
-                                        fontSize = 12.sp,
                                         color = subtitleColor,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = EzeywayTextStyles.Caption
                                     )
                                 }
                                 Text(
                                     text = "Scan & Review",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = iconTint
+                                    color = iconTint,
+                                    style = EzeywayTextStyles.CaptionBold
                                 )
                             }
                         }
@@ -222,15 +219,14 @@ internal fun SavedOffersSheet(
             ) {
                 Text(
                     text = "Saved Offers (${savedOffers.size})",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
+                    color = titleColor,
+                    style = EzeywayTextStyles.SheetTitle
                 )
                 if (savedOffers.isEmpty()) {
                     Text(
                         text = "Bookmark deals from Discover to keep your favorite local drops here.",
-                        fontSize = 13.sp,
-                        color = subtitleColor
+                        color = subtitleColor,
+                        style = EzeywayTextStyles.BodyCompact
                     )
                 } else {
                     savedOffers.forEach { offer ->
@@ -263,18 +259,17 @@ internal fun SavedOffersSheet(
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         text = offer.title,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
                                         color = titleColor,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = EzeywayTextStyles.BodyBold
                                     )
                                     Text(
                                         text = "${offer.qrCode} · ${offer.priceCurrent ?: offer.badgeLabel}",
-                                        fontSize = 12.sp,
                                         color = subtitleColor,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = EzeywayTextStyles.Caption
                                     )
                                 }
                                 IconButton(onClick = { store.toggleSave(offer.id) }) {
@@ -320,15 +315,13 @@ internal fun LoyaltyStampSheet(
             ) {
                 Text(
                     text = "Loyalty Stamp Card",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
+                    color = titleColor,
+                    style = EzeywayTextStyles.SheetTitle
                 )
                 Text(
                     text = state.loyaltyCard.rewardTitle,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = iconTint
+                    color = iconTint,
+                    style = EzeywayTextStyles.CardTitle
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (i in 1..state.loyaltyCard.goal) {
@@ -344,16 +337,15 @@ internal fun LoyaltyStampSheet(
                             Text(
                                 text = if (earned) "✓" else "$i",
                                 color = if (earned) Color.White else subtitleColor,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
+                                style = EzeywayTextStyles.BodyMediumBold
                             )
                         }
                     }
                 }
                 Text(
                     text = "${state.loyaltyCard.stamps} of ${state.loyaltyCard.goal} stamps collected. Scan & redeem one more QR deal to unlock your reward.",
-                    fontSize = 12.sp,
-                    color = subtitleColor
+                    color = subtitleColor,
+                    style = EzeywayTextStyles.Caption
                 )
                 Button(
                     onClick = {
@@ -364,7 +356,7 @@ internal fun LoyaltyStampSheet(
                     colors = ButtonDefaults.buttonColors(containerColor = AccountPurple, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Open Full Loyalty Card", fontWeight = FontWeight.Bold)
+                    Text("Open Full Loyalty Card", style = EzeywayTextStyles.DefaultBold)
                 }
             }
         }

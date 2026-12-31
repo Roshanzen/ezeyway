@@ -38,6 +38,7 @@ import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.vendor.ui.components.VendorShell
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -106,8 +107,7 @@ internal fun VendorStoreHeaderAndTabs(
                                 Text(
                                     text = draftStore.initials(),
                                     color = brandAccent,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 18.sp
+                                    style = EzeywayTextStyles.HeroTitle
                                 )
                             }
                         }
@@ -136,20 +136,17 @@ internal fun VendorStoreHeaderAndTabs(
                     ) {
                         Text(
                             text = storeName.ifBlank { "My Store" },
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            lineHeight = 18.sp,
                             color = primaryText,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            style = EzeywayTextStyles.CardTitle
                         )
                         Text(
                             text = "Merchant ID: $merchantCode",
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
                             color = mutedText,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            style = EzeywayTextStyles.CardSubtitle
                         )
                         val liveReady = isProfileComplete && isOpen
                         val pillBg = when {
@@ -186,11 +183,10 @@ internal fun VendorStoreHeaderAndTabs(
                                 )
                                 Text(
                                     text = pillLabel,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
                                     color = pillFg,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.ChipLabel
                                 )
                             }
                         }
@@ -216,11 +212,10 @@ internal fun VendorStoreHeaderAndTabs(
                         )
                         Text(
                             text = "Store Open",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
                             color = mutedText,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            style = EzeywayTextStyles.InputLabel
                         )
                     }
                 }
@@ -263,12 +258,11 @@ internal fun VendorStoreHeaderAndTabs(
                                 Spacer(Modifier.width(4.dp))
                                 Text(
                                     text = tab.label,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
                                     color = if (selected) Color.White else mutedText,
                                     maxLines = 1,
                                     softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.ChipLabel
                                 )
                             }
                         }

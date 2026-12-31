@@ -45,6 +45,7 @@ import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 import com.ezeyway.user.ui.components.DirectionsSheet
 import com.ezeyway.user.ui.components.UserShell
@@ -118,9 +119,8 @@ internal fun DiscoverInteractiveMapSection(
                     Text(
                         text = "${pinnedPairs.size} stores within ${state.userRadiusKm} km",
                         color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = EzeywayTextStyles.MicroSemiBold
                     )
                 }
             }
@@ -145,13 +145,11 @@ internal fun DiscoverInteractiveMapSection(
                             modifier = Modifier.size(44.dp).clip(CircleShape)
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(market.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp)
+                            Text(market.name, style = EzeywayTextStyles.CardTitle)
                             Text(
                                 text = "$awayLabel · ${market.locality.ifBlank { market.neighborhood }}",
-                                fontSize = 11.5.sp,
-                                lineHeight = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple
+                                color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
+                                style = EzeywayTextStyles.ChipLabel
                             )
                         }
                         OutlinedButton(
@@ -171,10 +169,10 @@ internal fun DiscoverInteractiveMapSection(
                         ) {
                             Icon(Icons.Filled.Directions, contentDescription = null, tint = EzeywayColors.BrandPurple, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Get Directions", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = EzeywayColors.BrandPurple, maxLines = 1, softWrap = false)
+                            Text("Get Directions", color = EzeywayColors.BrandPurple, maxLines = 1, softWrap = false, style = EzeywayTextStyles.ChipLabel)
                         }
                     }
-                    Text(offer.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp)
+                    Text(offer.title, style = EzeywayTextStyles.CardTitle)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -182,9 +180,8 @@ internal fun DiscoverInteractiveMapSection(
                     ) {
                         Text(
                             text = "${offer.priceCurrent ?: offer.badgeLabel} · ${offer.qrCode}",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                            color = EzeywayColors.BrandPurple
+                            color = EzeywayColors.BrandPurple,
+                            style = EzeywayTextStyles.priceBlue
                         )
                         Button(
                             onClick = { onClaimOffer(offer) },
@@ -192,7 +189,7 @@ internal fun DiscoverInteractiveMapSection(
                             colors = ButtonDefaults.buttonColors(containerColor = EzeywayColors.BrandPurple, contentColor = Color.White),
                             modifier = Modifier.height(38.dp)
                         ) {
-                            Text(if (offer.claimedByUser) "View QR" else "Claim QR", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                            Text(if (offer.claimedByUser) "View QR" else "Claim QR", maxLines = 1, softWrap = false, style = EzeywayTextStyles.ChipLabel)
                         }
                     }
                 }

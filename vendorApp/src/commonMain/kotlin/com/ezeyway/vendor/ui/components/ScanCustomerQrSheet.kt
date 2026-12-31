@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.components
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -103,16 +105,15 @@ fun ScanCustomerQrSheet(
                 }
                 Text(
                     text = "Scan Customer QR",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = EzeywayTextStyles.SheetTitle
                 )
             }
 
             Text(
                 text = "Enter the customer's single-use voucher code (e.g. EZV-9K4M2P8A) to verify & redeem at counter:",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = EzeywayTextStyles.Caption
             )
 
             OutlinedTextField(
@@ -151,8 +152,7 @@ fun ScanCustomerQrSheet(
                     Text(
                         text = verifyError!!,
                         color = VendorColors.ErrorRed,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
+                        style = EzeywayTextStyles.CaptionMedium
                     )
                 }
             }
@@ -179,26 +179,24 @@ fun ScanCustomerQrSheet(
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "Redeemed: ${rv.qrToken}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+                                color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                                style = EzeywayTextStyles.BodyBold
                             )
                             Text(
                                 text = "${rv.offerTitle} · NPR ${rv.dealPrice.ifBlank { "Deal" }}",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = EzeywayTextStyles.BodyMediumSemiBold
                             )
                             Text(
                                 text = "Customer: ${rv.customerName.ifBlank { "Verified" }} (${rv.customerPhone.ifBlank { "Phone" }})",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = EzeywayTextStyles.Caption
                             )
                             rv.redeemedAt?.let { ts ->
                                 Text(
                                     text = "Timestamp: $ts",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = EzeywayTextStyles.Micro
                                 )
                             }
                         }
@@ -218,8 +216,7 @@ fun ScanCustomerQrSheet(
             ) {
                 Text(
                     text = if (isVerifying) "Verifying..." else "Verify & Redeem QR",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
+                    style = EzeywayTextStyles.CardTitle
                 )
             }
 
@@ -254,18 +251,16 @@ fun ScanCustomerQrSheet(
                                     Text(
                                         text = offer.qrCode,
                                         color = VendorColors.BrandPurple,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        style = EzeywayTextStyles.MicroBold
                                     )
                                 }
                                 Text(
                                     text = offer.title,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = EzeywayTextStyles.BodyMediumSemiBold
                                 )
                             }
                         }
@@ -281,8 +276,7 @@ fun ScanCustomerQrSheet(
                     Text(
                         text = "Close",
                         color = VendorColors.BrandPurple,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                        style = EzeywayTextStyles.BodyBold
                     )
                 }
             }

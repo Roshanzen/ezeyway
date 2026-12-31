@@ -35,6 +35,7 @@ import com.ezeyway.shared.platform.RealStreetMapView
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import kotlinx.coroutines.launch
 
 @Composable
@@ -108,14 +109,13 @@ fun LocationPickerSheet(
                 Column {
                     Text(
                         text = "Discovering Near",
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = EzeywayTextStyles.AvatarInitialsLarge
                     )
                     Text(
                         text = "Pin your street or search any area in Nepal",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = EzeywayTextStyles.Caption
                     )
                 }
                 IconButton(onClick = onDismiss) {
@@ -181,18 +181,16 @@ fun LocationPickerSheet(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = if (fetchingGps) "Locking GPS..." else "Use Current GPS Location",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    style = EzeywayTextStyles.BodyBold
                 )
                 if (!fetchingGps && state.locationAccuracyMeters != null) {
                     Spacer(Modifier.width(8.dp))
                     Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.2f)) {
                         Text(
                             text = "±${state.locationAccuracyMeters}m",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            style = EzeywayTextStyles.TinyBold
                         )
                     }
                 }
@@ -217,10 +215,9 @@ fun LocationPickerSheet(
                         ) {
                             Text(
                                 text = "NP",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
                                 color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = EzeywayTextStyles.TinyBold
                             )
                         }
                     }
@@ -265,8 +262,8 @@ fun LocationPickerSheet(
                             ) {
                                 Icon(Icons.Filled.LocationOn, contentDescription = null, tint = EzeywayColors.BrandPurple, modifier = Modifier.size(18.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(place.displayLabel, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
-                                    Text("${formatLatLng(place.latitude, place.longitude)} · $distLabel", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(place.displayLabel, color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.BodyMediumBold)
+                                    Text("${formatLatLng(place.latitude, place.longitude)} · $distLabel", color = MaterialTheme.colorScheme.onSurfaceVariant, style = EzeywayTextStyles.Micro)
                                 }
                                 Icon(Icons.Filled.NorthWest, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
                             }
@@ -278,9 +275,8 @@ fun LocationPickerSheet(
             // 3. Interactive Map Pin-Dropper (Drag crosshair to fine-tune street/landmark)
             Text(
                 text = "Drag Map Crosshair to Fine-Tune",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                style = EzeywayTextStyles.BodyMediumBold
             )
 
             Box(
@@ -313,9 +309,8 @@ fun LocationPickerSheet(
                     Text(
                         text = formatLatLng(draftLat, draftLng),
                         color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        style = EzeywayTextStyles.TinySemiBold
                     )
                 }
 
@@ -340,9 +335,8 @@ fun LocationPickerSheet(
                     Text(
                         text = "Use This Pin",
                         color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = EzeywayTextStyles.MicroBold
                     )
                 }
             }
@@ -350,9 +344,8 @@ fun LocationPickerSheet(
             // 4. Saved / Recent Locations
             Text(
                 text = "Saved & Recent Locations",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                style = EzeywayTextStyles.BodyMediumBold
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -399,16 +392,15 @@ fun LocationPickerSheet(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = loc.displayLabel,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.BodyMediumBold
                                 )
                                 Text(
                                     text = formatLatLng(loc.latitude, loc.longitude),
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = EzeywayTextStyles.Micro
                                 )
                             }
                             if (selected) {

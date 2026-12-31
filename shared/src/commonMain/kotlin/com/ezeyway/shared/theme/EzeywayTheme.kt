@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.sp
 
 object EzeywayTextStyles {
@@ -63,6 +64,47 @@ object EzeywayTextStyles {
         fontWeight = FontWeight.SemiBold,
         lineHeight = 17.sp
     )
+    val DisplayHeading = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.Bold)
+    val SheetTitle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    val HeroTitle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+    val AvatarInitialsLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold)
+    val AvatarInitials = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+    val SubheadingBold = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp)
+    val CardTitleBold = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    val CardTitleSemiBold = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
+    val CardTitleExtraBold = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+    val BodyLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Normal)
+    val BodyBold = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    val SearchInput = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    val BodyRegular = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
+    val priceBlue = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+    val BodyMediumBold = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    val BodyMediumSemiBold = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    val BodyMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    val BodyCompact = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Normal, lineHeight = 19.sp)
+    val PriceCurrentCompact = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
+    val PriceOriginalCompact = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.Normal, textDecoration = TextDecoration.LineThrough)
+    val HelperText = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Normal)
+    val CaptionBold = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    val actionLabel = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    val CaptionMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    val Caption = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 16.sp)
+    val BadgeBold = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+    val discount = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+    val MicroBold = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    val MicroSemiBold = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    val Micro = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Normal)
+    val priceOld = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Normal, textDecoration = TextDecoration.LineThrough)
+    val TinyBold = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    val TinySemiBold = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+    val Tiny = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Normal)
+    val NavLabel = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold)
+    val ReelDiscountBadge = TextStyle(fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 10.sp)
+    val DefaultBold = TextStyle(fontWeight = FontWeight.Bold)
+    val DefaultSemiBold = TextStyle(fontWeight = FontWeight.SemiBold)
+    val vendorName = CardTitle
+    val productTitle = CardTitle
+    val locationMeta = CardSubtitle
 }
 
 val EzeywayTypography = Typography(

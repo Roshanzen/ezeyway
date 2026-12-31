@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -41,7 +43,7 @@ fun VendorEditMarketScreen(store: EzeywayStore) {
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Store name") }, modifier = Modifier.fillMaxWidth())
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MarketCategory.entries.forEach { cat ->
-                    FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat.label, fontSize = 11.sp) })
+                    FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat.label, style = EzeywayTextStyles.Micro) })
                 }
             }
             OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text("Street address") }, modifier = Modifier.fillMaxWidth())
@@ -59,7 +61,7 @@ fun VendorEditMarketScreen(store: EzeywayStore) {
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text(if (existing != null) "Save Changes" else "Publish Storefront", fontWeight = FontWeight.Bold)
+                Text(if (existing != null) "Save Changes" else "Publish Storefront", style = EzeywayTextStyles.DefaultBold)
             }
         }
     }

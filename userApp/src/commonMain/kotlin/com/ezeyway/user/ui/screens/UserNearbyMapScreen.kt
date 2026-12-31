@@ -42,6 +42,7 @@ import com.ezeyway.shared.platform.StorePhotoImage
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.user.ui.components.DirectionsSheet
 import com.ezeyway.user.ui.components.UserShell
 import kotlinx.coroutines.launch
@@ -86,18 +87,15 @@ fun UserNearbyMapScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Nearby Map · ${state.userAreaLabel}",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            lineHeight = 22.sp,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            style = EzeywayTextStyles.PageTitle
                         )
                         Text(
                             text = "${openLiveStores.size} open stores within ${state.userRadiusKm} km",
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = EzeywayTextStyles.CardSubtitle
                         )
                     }
                     Surface(
@@ -143,10 +141,9 @@ fun UserNearbyMapScreen(
                             Text(
                                 text = "GPS",
                                 color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                style = EzeywayTextStyles.CaptionBold
                             )
                         }
                     }
@@ -205,15 +202,14 @@ fun UserNearbyMapScreen(
                     ) {
                         Text(
                             text = "Filtered store pin",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = EzeywayTextStyles.Caption
                         )
                         Text(
                             text = "Show All Stores",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
                             color = if (isDark) EzeywayColors.DarkPrimary else EzeywayColors.BrandPurple,
-                            modifier = Modifier.clickable { selectedMarketId = null }
+                            modifier = Modifier.clickable { selectedMarketId = null },
+                            style = EzeywayTextStyles.CaptionBold
                         )
                     }
                 }
@@ -285,8 +281,7 @@ fun UserNearbyMapScreen(
                                     Text(
                                         text = market.toVendorStore().initials(),
                                         color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
+                                        style = EzeywayTextStyles.CardTitleBold
                                     )
                                 }
                             }
@@ -301,13 +296,11 @@ fun UserNearbyMapScreen(
                                 ) {
                                     Text(
                                         text = market.name,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 14.sp,
-                                        lineHeight = 18.sp,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        style = EzeywayTextStyles.CardTitle
                                     )
                                     if (market.verified) {
                                         Icon(
@@ -320,11 +313,10 @@ fun UserNearbyMapScreen(
                                 }
                                 Text(
                                     text = "${market.category.label} · ${market.locality.ifBlank { market.neighborhood }}",
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = EzeywayTextStyles.Caption
                                 )
                             }
 
@@ -336,12 +328,11 @@ fun UserNearbyMapScreen(
                                 ) {
                                     Text(
                                         text = badgeText,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold,
                                         color = accentBlue,
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        style = EzeywayTextStyles.BadgeBold
                                     )
                                 }
                             }
@@ -359,12 +350,11 @@ fun UserNearbyMapScreen(
                         ) {
                             Text(
                                 text = "$distText · $walkMin min walk · $statusLabel",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
                                 color = accentBlue,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                style = EzeywayTextStyles.actionLabel
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

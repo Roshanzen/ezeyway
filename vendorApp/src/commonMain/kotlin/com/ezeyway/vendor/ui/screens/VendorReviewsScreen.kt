@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,12 +51,12 @@ fun VendorReviewsScreen(store: EzeywayStore) {
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${rev.authorName} · ★ ${rev.rating}", fontWeight = FontWeight.Bold)
-                            Text(rev.qrCode, fontSize = 12.sp, color = VendorColors.BrandPurple)
+                            Text("${rev.authorName} · ★ ${rev.rating}", style = EzeywayTextStyles.DefaultBold)
+                            Text(rev.qrCode, color = VendorColors.BrandPurple, style = EzeywayTextStyles.Caption)
                         }
-                        Text(rev.text, fontSize = 13.sp)
+                        Text(rev.text, style = EzeywayTextStyles.BodyCompact)
                         if (rev.businessReply != null) {
-                            Text("Owner reply: ${rev.businessReply}", fontSize = 12.sp, color = VendorColors.BrandPurple)
+                            Text("Owner reply: ${rev.businessReply}", color = VendorColors.BrandPurple, style = EzeywayTextStyles.Caption)
                         } else if (replyingId == rev.id) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(value = replyText, onValueChange = { replyText = it }, modifier = Modifier.weight(1f), singleLine = true)
@@ -71,10 +73,9 @@ fun VendorReviewsScreen(store: EzeywayStore) {
                         } else {
                             Text(
                                 "Reply",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
                                 color = VendorColors.BrandPurple,
-                                modifier = Modifier.clickable { replyingId = rev.id }
+                                modifier = Modifier.clickable { replyingId = rev.id },
+                                style = EzeywayTextStyles.actionLabel
                             )
                         }
                     }

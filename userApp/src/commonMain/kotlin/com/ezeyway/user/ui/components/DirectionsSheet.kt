@@ -29,6 +29,7 @@ import com.ezeyway.shared.model.Market
 import com.ezeyway.shared.model.Offer
 import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 
 @Composable
 fun DirectionsSheet(
@@ -94,12 +95,12 @@ fun DirectionsSheet(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(market.name, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(market.name, color = MaterialTheme.colorScheme.onSurface, style = EzeywayTextStyles.SheetTitle)
                         if (market.verified) {
                             Icon(Icons.Filled.Verified, contentDescription = null, tint = accentBlue, modifier = Modifier.size(16.dp))
                         }
                     }
-                    Text(subtitleText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = accentBlue)
+                    Text(subtitleText, color = accentBlue, style = EzeywayTextStyles.actionLabel)
                 }
             }
 
@@ -120,14 +121,13 @@ fun DirectionsSheet(
                         Column {
                             Text(
                                 text = if (hasUserLocation) "Start · $userAreaLabel" else "Start · Location unavailable",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = EzeywayTextStyles.BodyMediumBold
                             )
                             Text(
                                 text = if (hasUserLocation) formatLatLng(userLat, userLng) else "GPS permission denied or location off",
-                                fontSize = 11.5.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = EzeywayTextStyles.CardSubtitle
                             )
                         }
                     }
@@ -137,9 +137,8 @@ fun DirectionsSheet(
                         Column {
                             Text(
                                 text = "Destination · ${market.locality.ifBlank { market.neighborhood }}",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = EzeywayTextStyles.BodyMediumBold
                             )
                             Text(
                                 text = if (hasDestCoords) {
@@ -147,8 +146,8 @@ fun DirectionsSheet(
                                 } else {
                                     "${market.landmark.ifBlank { market.address }} (Store GPS unavailable)"
                                 },
-                                fontSize = 11.5.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = EzeywayTextStyles.CardSubtitle
                             )
                         }
                     }
@@ -174,7 +173,7 @@ fun DirectionsSheet(
             ) {
                 Icon(Icons.Filled.Directions, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Get Directions in Google Maps", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Get Directions in Google Maps", style = EzeywayTextStyles.CardTitle)
             }
 
             if (activeOffer != null) {
@@ -193,16 +192,15 @@ fun DirectionsSheet(
                 ) {
                     Text(
                         text = "View ${activeOffer.badgeLabel} Offer & Get QR",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = accentBlue
+                        color = accentBlue,
+                        style = EzeywayTextStyles.CardTitle
                     )
                 }
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) {
-                    Text("Close", color = accentBlue, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Close", color = accentBlue, style = EzeywayTextStyles.CardTitle)
                 }
             }
         }

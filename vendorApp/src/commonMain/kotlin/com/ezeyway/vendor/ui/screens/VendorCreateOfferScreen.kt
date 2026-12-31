@@ -1,5 +1,7 @@
 package com.ezeyway.vendor.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,10 +41,10 @@ fun VendorCreateOfferScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {})
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("+ Create New Flash Offer", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("+ Create New Flash Offer", style = EzeywayTextStyles.DisplayHeading)
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OfferTemplate.entries.forEach { t ->
-                    FilterChip(selected = template == t, onClick = { template = t }, label = { Text(t.label, fontSize = 11.sp) })
+                    FilterChip(selected = template == t, onClick = { template = t }, label = { Text(t.label, style = EzeywayTextStyles.Micro) })
                 }
             }
             OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Offer Title") }, modifier = Modifier.fillMaxWidth())
@@ -63,8 +65,8 @@ fun VendorCreateOfferScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {})
                 if (!pickedLocalPath.isNullOrBlank()) {
                     Text(
                         text = pickedLocalPath!!.substringAfterLast('\\').substringAfterLast('/'),
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        style = EzeywayTextStyles.Caption
                     )
                 }
             }
@@ -91,7 +93,7 @@ fun VendorCreateOfferScreen(store: EzeywayStore, onOpenScanner: () -> Unit = {})
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text(if (isPublishing) "Publishing..." else "Publish Live Offer & Generate QR", fontWeight = FontWeight.Bold)
+                Text(if (isPublishing) "Publishing..." else "Publish Live Offer & Generate QR", style = EzeywayTextStyles.DefaultBold)
             }
         }
     }

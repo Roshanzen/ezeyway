@@ -1,5 +1,7 @@
 package com.ezeyway.user.ui.screens
 
+import com.ezeyway.shared.theme.EzeywayTextStyles
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -76,10 +78,9 @@ internal fun LazyListScope.accountMenuSections(
                                 ) {
                                     Text(
                                         text = "${loyaltyStamps}/${loyaltyGoal}",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
                                         color = iconTint,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        style = EzeywayTextStyles.MicroBold
                                     )
                                 }
                                 Icon(
@@ -110,11 +111,9 @@ internal fun LazyListScope.accountMenuSections(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Discovery & Nearby",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 18.sp,
                         color = titleColor,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        style = EzeywayTextStyles.CardTitle
                     )
                     AccountGroupCard(cardBg = cardBg, borderColor = dividerColor) {
                         AccountMenuRow(
@@ -145,11 +144,9 @@ internal fun LazyListScope.accountMenuSections(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Preferences & Settings",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 18.sp,
                         color = titleColor,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        style = EzeywayTextStyles.CardTitle
                     )
                     AccountGroupCard(cardBg = cardBg, borderColor = dividerColor) {
                         AccountMenuRow(
@@ -268,10 +265,9 @@ internal fun LazyListScope.accountMenuSections(
                         )
                         Text(
                             text = "Logout",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
                             color = titleColor,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            style = EzeywayTextStyles.CardTitleBold
                         )
                         Icon(
                             imageVector = Icons.Filled.ChevronRight,

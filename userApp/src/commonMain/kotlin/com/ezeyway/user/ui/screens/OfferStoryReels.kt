@@ -45,6 +45,7 @@ import com.ezeyway.shared.platform.openGoogleMapsDirections
 import com.ezeyway.shared.platform.rememberLocationProvider
 import com.ezeyway.shared.state.*
 import com.ezeyway.shared.theme.EzeywayColors
+import com.ezeyway.shared.theme.EzeywayTextStyles
 import com.ezeyway.shared.ui.components.EzeywayQrCodeView
 import com.ezeyway.user.ui.components.DirectionsSheet
 import com.ezeyway.user.ui.components.UserShell
@@ -78,9 +79,8 @@ internal fun OfferStoryReels(
         ) {
             Text(
                 text = "Live Flash Reels (${offers.size})",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                style = EzeywayTextStyles.CardTitleBold
             )
         }
 
@@ -135,8 +135,7 @@ internal fun OfferStoryReels(
                                     Text(
                                         text = market?.toVendorStore()?.initials() ?: "EZ",
                                         color = Color.White,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 15.sp
+                                        style = EzeywayTextStyles.CardTitleExtraBold
                                     )
                                 }
                             }
@@ -150,22 +149,19 @@ internal fun OfferStoryReels(
                             Text(
                                 text = offer.badgeLabel,
                                 color = Color.White,
-                                fontSize = 8.sp,
-                                lineHeight = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                style = EzeywayTextStyles.ReelDiscountBadge
                             )
                         }
                     }
                     Text(
                         text = market?.name?.split(" ")?.firstOrNull() ?: "Store",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        style = EzeywayTextStyles.MicroSemiBold
                     )
                 }
             }
